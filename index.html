@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10151c">
+  <meta name="description" content="DETECT GPS: mapa y velocímetro GPS para tu iPhone.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DETECT GPS">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <title>DETECT GPS</title>
+  <style>
+    :root{color-scheme:dark;--cyan:#00d9ff;--panel:rgba(12,18,26,.96)}
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151c;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    #map{position:absolute;inset:0;background:#171d25}
+    .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(8,13,20,.62),transparent 25%,transparent 55%,rgba(8,13,20,.35))}
+    header{position:absolute;z-index:500;top:calc(env(safe-area-inset-top) + 18px);left:20px;pointer-events:none}
+    .logo{font-size:27px;font-weight:900;letter-spacing:2px}.logo span{color:var(--cyan)}
+    .subtitle{font-size:9px;color:#aab7c5;letter-spacing:3px;margin-top:3px}
+    .speed-panel{position:absolute;z-index:500;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 82px);padding:19px 20px 17px;border-radius:22px;background:var(--panel);border:1px solid #263746;box-shadow:0 12px 40px #0008;text-align:center;backdrop-filter:blur(12px)}
+    .speed-label{font-size:10px;letter-spacing:2px;color:#aab7c5}
+    .speed-row{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:2px 0}
+    #speed{font-size:76px;line-height:1.12;font-weight:900;font-variant-numeric:tabular-nums}
+    .unit{font-size:18px;color:var(--cyan)}
+    .rule{height:1px;background:#30404e;margin:10px 0}
+    .radar{font-size:12px;letter-spacing:1px;font-weight:800;color:var(--cyan)}
+    #status{font-size:10px;color:#a9b5c2;margin-top:7px;min-height:14px}
+    .controls{position:absolute;z-index:500;right:20px;bottom:calc(env(safe-area-inset-bottom) + 300px);display:flex;flex-direction:column;gap:10px}
+    button{border:1px solid #00d9ff;background:#111b26;color:var(--cyan);border-radius:16px;min-width:48px;height:48px;font-size:21px;font-weight:700;box-shadow:0 5px 18px #0006}
+    button:active{transform:scale(.97)}
+    #install{display:none;font-size:13px;padding:0 14px;width:auto}
+    footer{position:absolute;z-index:500;bottom:calc(env(safe-area-inset-bottom) + 15px);left:0;right:0;text-align:center;pointer-events:none}
+    .foot-title{font-size:11px;font-weight:800;letter-spacing:3px}.foot-note{font-size:9px;color:#8794a5;margin-top:4px}
+    .leaflet-control-attribution{font-size:8px!important}
+    .leaflet-container{font:12px -apple-system,BlinkMacSystemFont,sans-serif}
+    @media(min-width:700px){.speed-panel{max-width:420px;left:50%;right:auto;width:calc(100% - 32px);transform:translateX(-50%)}}
+  </style>
+</head>
+<body>
+  <div id="map" aria-label="Mapa GPS"></div><div class="shade"></div>
+  <header><div class="logo">DETECT<span> GPS</span></div><div class="subtitle">SMART DRIVE SYSTEM</div></header>
+  <div class="controls">
+    <button id="center" aria-label="Centrar mapa" title="Centrar mapa">◎</button>
+    <button id="start" aria-label="Activar GPS" title="Activar GPS">⌖</button>
+    <button id="install">Instalar app</button>
+  </div>
+  <section class="speed-panel">
+    <div class="speed-label">VELOCIDAD ACTUAL</div>
+    <div class="speed-row"><span id="speed">0</span><span class="unit">km/h</span></div>
+    <div class="rule"></div>
+    <div class="radar">◉ RADAR DETECTION</div>
+    <div id="status" role="status">Pulsa ⌖ para activar el GPS</div>
+  </section>
+  <footer><div class="foot-title">DETECT GPS</div><div class="foot-note">Conduce informado. Conduce seguro.</div></footer>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    const map=L.map('map',{zoomControl:false}).setView([37.3891,-5.9845],12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+    let marker=null,watchId=null,lastPosition=null;
+    const speedEl=document.getElementById('speed'),statusEl=document.getElementById('status');
+    function startGPS(){
+      if(!('geolocation' in navigator)){statusEl.textContent='Este navegador no admite GPS';return}
+      if(watchId!==null){statusEl.textContent='GPS ACTIVO';return}
+      statusEl.textContent='Solicitando permiso de ubicación…';
+      watchId=navigator.geolocation.watchPosition(pos=>{
+        const c=pos.coords;lastPosition=[c.latitude,c.longitude];
+        const kmh=Number.isFinite(c.speed)&&c.speed>=0?Math.round(c.speed*3.6):0;
+        speedEl.textContent=kmh;
+        if(!marker){marker=L.circleMarker(lastPosition,{radius:9,color:'#fff',weight:3,fillColor:'#00d9ff',fillOpacity:1}).addTo(map);map.setView(lastPosition,16)}
+        else marker.setLatLng(lastPosition);
+        statusEl.textContent='GPS ACTIVO · PRECISIÓN ±'+Math.round(c.accuracy||0)+' m';
+      },err=>{
+        const messages={1:'Permite el acceso a la ubicación en Ajustes de Safari',2:'No se pudo determinar la ubicación',3:'Tiempo de espera del GPS agotado'};
+        statusEl.textContent=messages[err.code]||'Error de GPS';
+        watchId=null;
+      },{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+    }
+    document.getElementById('start').addEventListener('click',startGPS);
+    document.getElementById('center').addEventListener('click',()=>{if(lastPosition)map.setView(lastPosition,16,{animate:true});else startGPS()});
+    let installPrompt=null;
+    window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;document.getElementById('install').style.display='block'});
+    document.getElementById('install').addEventListener('click',async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null}else statusEl.textContent='En iPhone: Compartir → Añadir a pantalla de inicio'});
+    if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+    if(window.matchMedia('(display-mode: standalone)').matches) document.getElementById('install').style.display='none';
+  </script>
+</body>
+</html>

@@ -19,6 +19,7 @@
           "locationWhenInUsePermission": "DETECT GPS necesita acceder a tu ubicación para mostrar tu posición y velocidad."
         }
       ]
-    ]
+    ],
+    "owner": "deijota"
   }
 }

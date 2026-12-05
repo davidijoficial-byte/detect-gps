@@ -9,14 +9,18 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="DETECT GPS">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
   <title>DETECT GPS</title>
   <style>
     :root{color-scheme:dark;--cyan:#00d9ff;--panel:rgba(12,18,26,.96)}
     *{box-sizing:border-box}
     html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151c;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     #map{position:absolute;inset:0;background:#10151c}
-    .leaflet-tile-pane{filter:none}
+    .maplibregl-canvas{outline:none}
+    .maplibregl-ctrl-bottom-right{bottom:4px;right:4px}
+    .maplibregl-ctrl-attrib{font-size:8px!important;background:rgba(12,18,26,.72)!important;color:#8794a5!important}
+    .maplibregl-ctrl-attrib a{color:#00b9d9!important}
+    .gps-dot{width:18px;height:18px;border:3px solid #fff;border-radius:50%;background:#00d9ff;box-shadow:0 0 0 7px rgba(0,217,255,.22),0 0 18px #00d9ff}
     .shade{position:absolute;inset:0;z-index:400;pointer-events:none;background:linear-gradient(180deg,rgba(8,13,20,.18),transparent 25%,transparent 60%,rgba(8,13,20,.14))}
     header{position:absolute;z-index:500;top:calc(env(safe-area-inset-top) + 22px);left:22px;pointer-events:none}
     .logo{font-size:27px;font-weight:900;letter-spacing:2px}.logo span{color:var(--cyan)}
@@ -34,9 +38,6 @@
     button:active{transform:scale(.97)}
     footer{position:absolute;z-index:500;bottom:calc(env(safe-area-inset-bottom) + 25px);left:0;right:0;text-align:center;pointer-events:none}
     .foot-title{font-size:12px;font-weight:800;letter-spacing:3px}.foot-note{font-size:10px;color:#778594;margin-top:4px}
-    .leaflet-control-attribution{font-size:8px!important;background:rgba(12,18,26,.65)!important;color:#8794a5!important}
-    .leaflet-control-attribution a{color:#00b9d9!important}
-    .leaflet-container{font:12px -apple-system,BlinkMacSystemFont,sans-serif;background:#10151c}
     @media(max-height:700px){.speed-panel{bottom:calc(env(safe-area-inset-bottom) + 95px);padding:15px}.controls{bottom:calc(env(safe-area-inset-bottom) + 320px)}#speed{font-size:66px}}
   </style>
 </head>
@@ -53,10 +54,18 @@
     <div id="status" role="status">CONECTANDO GPS...</div>
   </section>
   <footer><div class="foot-title">DETECT GPS</div><div class="foot-note">Conduce informado. Conduce seguro.</div></footer>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
   <script>
-    const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([37.3891,-5.9845],12);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,tileSize:256,zoomOffset:0,detectRetina:false,attribution:'Tiles © Esri'}).addTo(map);
+    const map=new maplibregl.Map({
+      container:'map',
+      style:'https://tiles.openfreemap.org/styles/liberty',
+      center:[-5.9845,37.3891],
+      zoom:12,
+      attributionControl:true,
+      cooperativeGestures:true
+    });
+    let mapReady=false;
+    map.on('load',()=>{mapReady=true});
     let marker=null,watchId=null,lastPosition=null;
     const speedEl=document.getElementById('speed'),statusEl=document.getElementById('status');
     function startGPS(){
@@ -66,15 +75,15 @@
       watchId=navigator.geolocation.watchPosition(pos=>{
         const c=pos.coords;lastPosition=[c.latitude,c.longitude];
         speedEl.textContent=Number.isFinite(c.speed)&&c.speed>=0?Math.round(c.speed*3.6):0;
-        if(!marker){marker=L.circleMarker(lastPosition,{radius:8,color:'#fff',weight:3,fillColor:'#00d9ff',fillOpacity:1}).addTo(map);map.setView(lastPosition,16)}
-        else marker.setLatLng(lastPosition);
+        if(!marker){const el=document.createElement('div');el.className='gps-dot';marker=new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([c.longitude,c.latitude]).addTo(map);if(mapReady)map.easeTo({center:[c.longitude,c.latitude],zoom:16,duration:700});else map.once('load',()=>map.easeTo({center:[c.longitude,c.latitude],zoom:16,duration:700)});}
+        else marker.setLngLat([c.longitude,c.latitude]);
         statusEl.textContent='GPS ACTIVO · PRECISIÓN ±'+Math.round(c.accuracy||0)+' m';
       },err=>{
         const messages={1:'PERMITE LA UBICACIÓN EN AJUSTES',2:'NO SE PUDO OBTENER LA UBICACIÓN',3:'GPS: TIEMPO DE ESPERA AGOTADO'};
         statusEl.textContent=messages[err.code]||'ERROR DE GPS';watchId=null;
       },{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
     }
-    document.getElementById('center').addEventListener('click',()=>{if(lastPosition)map.setView(lastPosition,16,{animate:true});else startGPS()});
+    document.getElementById('center').addEventListener('click',()=>{if(lastPosition)map.easeTo({center:[lastPosition[1],lastPosition[0]],zoom:16,duration:700});else startGPS()});
     startGPS();
     if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
   </script>

@@ -9,17 +9,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="DETECT GPS">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <title>DETECT GPS</title>
   <style>
     :root{color-scheme:dark;--cyan:#00d9ff;--panel:rgba(12,18,26,.96)}
     *{box-sizing:border-box}
     html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151c;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     #map{position:absolute;inset:0;background:#10151c}
-    .maplibregl-canvas{outline:none}
-    .maplibregl-ctrl-bottom-right{bottom:4px;right:4px}
-    .maplibregl-ctrl-attrib{font-size:8px!important;background:rgba(12,18,26,.72)!important;color:#8794a5!important}
-    .maplibregl-ctrl-attrib a{color:#00b9d9!important}
+    .leaflet-control-attribution{font-size:8px!important;background:rgba(12,18,26,.72)!important;color:#8794a5!important}.leaflet-control-attribution a{color:#00b9d9!important}.leaflet-control-zoom{display:none!important}
     .gps-dot{width:18px;height:18px;border:3px solid #fff;border-radius:50%;background:#00d9ff;box-shadow:0 0 0 7px rgba(0,217,255,.22),0 0 18px #00d9ff}
     .shade{position:absolute;inset:0;z-index:400;pointer-events:none;background:linear-gradient(180deg,rgba(8,13,20,.18),transparent 25%,transparent 60%,rgba(8,13,20,.14))}
     header{position:absolute;z-index:500;top:calc(env(safe-area-inset-top) + 22px);left:22px;pointer-events:none}
@@ -54,18 +51,12 @@
     <div id="status" role="status">CONECTANDO GPS...</div>
   </section>
   <footer><div class="foot-title">DETECT GPS</div><div class="foot-note">Conduce informado. Conduce seguro.</div></footer>
-  <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const map=new maplibregl.Map({
-      container:'map',
-      style:'https://tiles.openfreemap.org/styles/liberty',
-      center:[-5.9845,37.3891],
-      zoom:12,
-      attributionControl:true,
-      cooperativeGestures:true
-    });
-    let mapReady=false;
-    map.on('load',()=>{mapReady=true});
+    const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([-5.9845,37.3891],12);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
+      subdomains:'abcd',maxZoom:20,maxNativeZoom:20,attribution:'© OpenStreetMap © CARTO'
+    }).addTo(map);
     let marker=null,watchId=null,lastPosition=null;
     const speedEl=document.getElementById('speed'),statusEl=document.getElementById('status');
     function startGPS(){
@@ -75,15 +66,15 @@
       watchId=navigator.geolocation.watchPosition(pos=>{
         const c=pos.coords;lastPosition=[c.latitude,c.longitude];
         speedEl.textContent=Number.isFinite(c.speed)&&c.speed>=0?Math.round(c.speed*3.6):0;
-        if(!marker){const el=document.createElement('div');el.className='gps-dot';marker=new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([c.longitude,c.latitude]).addTo(map);if(mapReady)map.easeTo({center:[c.longitude,c.latitude],zoom:16,duration:700});else map.once('load',()=>map.easeTo({center:[c.longitude,c.latitude],zoom:16,duration:700)});}
-        else marker.setLngLat([c.longitude,c.latitude]);
+        if(!marker){const el=document.createElement('div');el.className='gps-dot';marker=L.marker([c.latitude,c.longitude],{icon:L.divIcon({className:'',html:'<div class="gps-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map);map.setView([c.latitude,c.longitude],16,{animate:true});}
+        else marker.setLatLng([c.latitude,c.longitude]);
         statusEl.textContent='GPS ACTIVO · PRECISIÓN ±'+Math.round(c.accuracy||0)+' m';
       },err=>{
         const messages={1:'PERMITE LA UBICACIÓN EN AJUSTES',2:'NO SE PUDO OBTENER LA UBICACIÓN',3:'GPS: TIEMPO DE ESPERA AGOTADO'};
         statusEl.textContent=messages[err.code]||'ERROR DE GPS';watchId=null;
       },{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
     }
-    document.getElementById('center').addEventListener('click',()=>{if(lastPosition)map.easeTo({center:[lastPosition[1],lastPosition[0]],zoom:16,duration:700});else startGPS()});
+    document.getElementById('center').addEventListener('click',()=>{if(lastPosition)map.setView([lastPosition[0],lastPosition[1]],16,{animate:true});else startGPS()});
     startGPS();
     if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
   </script>

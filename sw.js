@@ -1,4 +1,4 @@
-const CACHE='detect-gps-pwa-v5';
+const CACHE='detect-gps-pwa-v6';
 const APP_SHELL=['./','./index.html','./manifest.webmanifest'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(APP_SHELL)));

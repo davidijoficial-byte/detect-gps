@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "DETECT GPS",
+    "slug": "detect-gps",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.davidijoficial.detectgps",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "DETECT GPS utiliza tu ubicación para mostrar tu posición y velocidad durante la conducción."
+      }
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "DETECT GPS necesita acceder a tu ubicación para mostrar tu posición y velocidad."
+        }
+      ]
+    ]
+  }
+}

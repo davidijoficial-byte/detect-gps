@@ -56,7 +56,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
     const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([37.3891,-5.9845],12);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,detectRetina:true,attribution:'Tiles © Esri'}).addTo(map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,tileSize:256,zoomOffset:0,detectRetina:false,attribution:'Tiles © Esri'}).addTo(map);
     let marker=null,watchId=null,lastPosition=null;
     const speedEl=document.getElementById('speed'),statusEl=document.getElementById('status');
     function startGPS(){

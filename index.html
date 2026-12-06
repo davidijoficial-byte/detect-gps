@@ -53,9 +53,9 @@
   <footer><div class="foot-title">DETECT GPS</div><div class="foot-note">Conduce informado. Conduce seguro.</div></footer>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([-5.9845,37.3891],12);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
-      subdomains:'abcd',maxZoom:20,maxNativeZoom:20,attribution:'© OpenStreetMap © CARTO'
+    const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([37.3891,-5.9845],12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+      subdomains:'abc',maxZoom:19,attribution:'© OpenStreetMap contributors'
     }).addTo(map);
     let marker=null,watchId=null,lastPosition=null;
     const speedEl=document.getElementById('speed'),statusEl=document.getElementById('status');

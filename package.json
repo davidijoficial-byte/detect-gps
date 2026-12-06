@@ -1,7 +1,6 @@
-
 {
   "name": "detect-gps",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "main": "expo/AppEntry",
   "scripts": {
@@ -10,7 +9,9 @@
   "dependencies": {
     "expo": "~54.0.0",
     "expo-status-bar": "~3.0.9",
-    "expo-location": "~19.0.7",
+    "expo-location": "~19.0.8",
+    "expo-task-manager": "~14.0.9",
+    "expo-notifications": "~0.32.17",
     "expo-sensors": "~15.0.8",
     "react-native-maps": "1.26.18",
     "react": "19.1.0",

@@ -1,35 +1,122 @@
-
 import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
-  StatusBar
+  StatusBar,
+  Platform,
+  Alert
 } from "react-native";
 import MapView from "react-native-maps";
 import * as Location from "expo-location";
+import * as TaskManager from "expo-task-manager";
+import * as Notifications from "expo-notifications";
+
+const LOCATION_TASK = "DETECT_GPS_BACKGROUND_LOCATION";
+const RADAR_FEED = "https://geiserx.github.io/radares-anunciados-ha/feed.geojson";
+const alertedRadarIds = new Set();
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false
+  })
+});
+
+function distanceMeters(a, b) {
+  const rad = value => value * Math.PI / 180;
+  const dLat = rad(b[0] - a[0]);
+  const dLon = rad(b[1] - a[1]);
+  const x = Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLon / 2) ** 2;
+  return 6371000 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+}
+
+function radarLabel(feature) {
+  const properties = feature.properties || {};
+  const labels = {
+    fixed: "Radar fijo",
+    section: "Radar de tramo",
+    trailer: "Radar móvil anunciado",
+    mobile_announced: "Control móvil anunciado",
+    mobile_stretch: "Tramo con controles móviles",
+    mobile_recurring: "Control móvil habitual",
+    stretch: "Tramo de control",
+    reported: "Control comunicado"
+  };
+  return labels[properties.kind] || "Punto de control anunciado";
+}
+
+// This task is registered at module scope so iOS can launch it in the background.
+TaskManager.defineTask(LOCATION_TASK, async ({ data, error }) => {
+  if (error || !data?.locations?.length) return;
+
+  const latest = data.locations[data.locations.length - 1];
+  const here = [latest.coords.latitude, latest.coords.longitude];
+
+  try {
+    const response = await fetch(RADAR_FEED);
+    if (!response.ok) return;
+    const feed = await response.json();
+
+    for (const feature of feed.features || []) {
+      const properties = feature.properties || {};
+      if (properties.active === false || feature.geometry?.type !== "Point") continue;
+      const allowedKinds = [
+        "fixed", "section", "trailer", "mobile_announced",
+        "mobile_stretch", "mobile_recurring", "stretch", "reported"
+      ];
+      if (!allowedKinds.includes(properties.kind)) continue;
+
+      const coords = feature.geometry.coordinates;
+      const distance = distanceMeters(here, [coords[1], coords[0]]);
+      const id = String(feature.id || properties.name || coords.join(","));
+
+      if (distance <= 700 && !alertedRadarIds.has(id)) {
+        alertedRadarIds.add(id);
+        const road = properties.road_ref ? " · " + properties.road_ref : "";
+        await Notifications.scheduleNotificationAsync({
+          content: {
+            title: "DETECT GPS · " + radarLabel(feature).toUpperCase(),
+            body: "Punto de control a " + Math.max(50, Math.round(distance / 50) * 50) + " metros" + road,
+            sound: "default"
+          },
+          trigger: null
+        });
+      } else if (distance > 1800) {
+        alertedRadarIds.delete(id);
+      }
+    }
+  } catch (taskError) {
+    // Background tasks must fail silently and allow the operating system to retry later.
+  }
+});
 
 export default function App() {
   const mapRef = useRef(null);
   const [speed, setSpeed] = useState(0);
   const [location, setLocation] = useState(null);
   const [permission, setPermission] = useState(false);
-  const [error, setError] = useState("");
+  const [backgroundEnabled, setBackgroundEnabled] = useState(false);
+  const [status, setStatus] = useState("CONECTANDO GPS...");
 
   useEffect(() => {
     let subscription;
+    let mounted = true;
 
     async function startGPS() {
-      const result =
-        await Location.requestForegroundPermissionsAsync();
-
+      const result = await Location.requestForegroundPermissionsAsync();
       if (result.status !== "granted") {
-        setError("Permite el acceso al GPS para continuar");
+        if (mounted) setStatus("PERMITE EL ACCESO A LA UBICACIÓN");
         return;
       }
 
-      setPermission(true);
+      if (mounted) {
+        setPermission(true);
+        setStatus("GPS ACTIVO");
+      }
 
       subscription = await Location.watchPositionAsync(
         {
@@ -37,36 +124,99 @@ export default function App() {
           timeInterval: 1000,
           distanceInterval: 1
         },
-        (position) => {
+        position => {
           const coords = position.coords;
-
+          if (!mounted) return;
           setLocation({
             latitude: coords.latitude,
             longitude: coords.longitude
           });
-
-          setSpeed(
-            Math.max(0, Math.round((coords.speed || 0) * 3.6))
-          );
+          setSpeed(Math.max(0, Math.round((coords.speed || 0) * 3.6)));
+          setStatus("GPS ACTIVO · PRECISIÓN ±" + Math.round(coords.accuracy || 0) + " m");
         }
       );
+
+      const running = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK);
+      if (mounted) setBackgroundEnabled(running);
     }
 
-    startGPS();
+    startGPS().catch(() => {
+      if (mounted) setStatus("NO SE PUDO INICIAR EL GPS");
+    });
 
     return () => {
+      mounted = false;
       if (subscription) subscription.remove();
     };
   }, []);
 
+  async function enableBackgroundGPS() {
+    try {
+      const foreground = await Location.requestForegroundPermissionsAsync();
+      if (foreground.status !== "granted") {
+        Alert.alert("Permiso necesario", "Permite el acceso a la ubicación para usar DETECT GPS.");
+        return;
+      }
+
+      const notificationPermission = await Notifications.requestPermissionsAsync();
+      if (notificationPermission.status !== "granted") {
+        Alert.alert("Avisos desactivados", "Activa las notificaciones para recibir avisos de radares con la pantalla bloqueada.");
+      }
+
+      const background = await Location.requestBackgroundPermissionsAsync();
+      if (background.status !== "granted") {
+        Alert.alert(
+          "Falta el permiso Siempre",
+          "En Ajustes del iPhone, entra en DETECT GPS > Ubicación y selecciona Siempre. Después vuelve a activar el GPS en segundo plano."
+        );
+        return;
+      }
+
+      const alreadyRunning = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK);
+      if (!alreadyRunning) {
+        const options = {
+          accuracy: Location.Accuracy.BestForNavigation,
+          timeInterval: 3000,
+          distanceInterval: 15,
+          pausesUpdatesAutomatically: false,
+          showsBackgroundLocationIndicator: true,
+          activityType: Location.ActivityType.AutomotiveNavigation
+        };
+
+        if (Platform.OS === "android") {
+          options.foregroundService = {
+            notificationTitle: "DETECT GPS está activo",
+            notificationBody: "Vigilando tu ubicación y los puntos de control.",
+            notificationColor: "#00d9ff"
+          };
+        }
+
+        await Location.startLocationUpdatesAsync(LOCATION_TASK, options);
+      }
+
+      setBackgroundEnabled(true);
+      setStatus("GPS EN SEGUNDO PLANO ACTIVADO");
+      Alert.alert("DETECT GPS activado", "La app podrá recibir ubicaciones y emitir avisos de radares mientras esté en segundo plano. iOS puede limitar las actualizaciones y no garantiza avisos si fuerzas el cierre de la app.");
+    } catch (error) {
+      Alert.alert("No se pudo activar", error.message || "Comprueba los permisos de ubicación.");
+    }
+  }
+
+  async function stopBackgroundGPS() {
+    try {
+      const running = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK);
+      if (running) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
+      setBackgroundEnabled(false);
+      setStatus("GPS EN SEGUNDO PLANO DESACTIVADO");
+    } catch {
+      Alert.alert("Error", "No se pudo detener el GPS en segundo plano.");
+    }
+  }
+
   function centerMap() {
     if (location && mapRef.current) {
       mapRef.current.animateToRegion(
-        {
-          ...location,
-          latitudeDelta: 0.008,
-          longitudeDelta: 0.008
-        },
+        { ...location, latitudeDelta: 0.008, longitudeDelta: 0.008 },
         700
       );
     }
@@ -75,7 +225,6 @@ export default function App() {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" />
-
       <MapView
         ref={mapRef}
         style={styles.map}
@@ -95,6 +244,10 @@ export default function App() {
         <Text style={styles.subtitle}>SMART DRIVE SYSTEM</Text>
       </View>
 
+      <TouchableOpacity style={styles.centerButton} onPress={centerMap}>
+        <Text style={styles.centerText}>◎</Text>
+      </TouchableOpacity>
+
       <View style={styles.speedPanel}>
         <Text style={styles.speedLabel}>VELOCIDAD ACTUAL</Text>
         <View style={styles.speedRow}>
@@ -102,165 +255,67 @@ export default function App() {
           <Text style={styles.unit}>km/h</Text>
         </View>
         <View style={styles.line} />
-        <Text style={styles.radar}>
-          ◉  RADAR DETECTION
-        </Text>
-        <Text style={styles.status}>
-          {error || (permission ? "GPS ACTIVO" : "CONECTANDO GPS...")}
-        </Text>
+        <Text style={styles.radar}>◉  RADAR DETECTION</Text>
+        <Text style={styles.status}>{status}</Text>
+        <TouchableOpacity
+          style={[styles.backgroundButton, backgroundEnabled && styles.backgroundButtonOn]}
+          onPress={backgroundEnabled ? stopBackgroundGPS : enableBackgroundGPS}
+        >
+          <Text style={styles.backgroundButtonText}>
+            {backgroundEnabled ? "DETENER GPS EN SEGUNDO PLANO" : "ACTIVAR GPS EN SEGUNDO PLANO"}
+          </Text>
+        </TouchableOpacity>
       </View>
-
-      <TouchableOpacity
-        style={styles.centerButton}
-        onPress={centerMap}
-      >
-        <Text style={styles.centerText}>◎</Text>
-      </TouchableOpacity>
 
       <View style={styles.bottom}>
         <Text style={styles.bottomTitle}>DETECT GPS</Text>
-        <Text style={styles.bottomText}>
-          Conduce informado. Conduce seguro.
-        </Text>
+        <Text style={styles.bottomText}>Conduce informado. Conduce seguro.</Text>
       </View>
     </View>
   );
 }
 
 const darkMap = [
-  {
-    elementType: "geometry",
-    stylers: [{ color: "#171d25" }]
-  },
-  {
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#8794a5" }]
-  },
-  {
-    elementType: "labels.text.stroke",
-    stylers: [{ color: "#171d25" }]
-  },
-  {
-    featureType: "road",
-    elementType: "geometry",
-    stylers: [{ color: "#303b49" }]
-  },
-  {
-    featureType: "water",
-    elementType: "geometry",
-    stylers: [{ color: "#101820" }]
-  }
+  { elementType: "geometry", stylers: [{ color: "#171d25" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#8794a5" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#171d25" }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: "#303b49" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#101820" }] }
 ];
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#10151c"
-  },
-  map: {
-    ...StyleSheet.absoluteFillObject
-  },
-  header: {
-    position: "absolute",
-    top: 55,
-    left: 22
-  },
-  logo: {
-    color: "#ffffff",
-    fontSize: 27,
-    fontWeight: "900",
-    letterSpacing: 2
-  },
-  accent: {
-    color: "#00d9ff"
-  },
-  subtitle: {
-    color: "#8c9aaa",
-    fontSize: 9,
-    letterSpacing: 3,
-    marginTop: 3
-  },
+  container: { flex: 1, backgroundColor: "#10151c" },
+  map: { ...StyleSheet.absoluteFillObject },
+  header: { position: "absolute", top: 55, left: 22 },
+  logo: { color: "#ffffff", fontSize: 27, fontWeight: "900", letterSpacing: 2 },
+  accent: { color: "#00d9ff" },
+  subtitle: { color: "#8c9aaa", fontSize: 9, letterSpacing: 3, marginTop: 3 },
   speedPanel: {
-    position: "absolute",
-    bottom: 115,
-    left: 18,
-    right: 18,
-    backgroundColor: "rgba(12,18,26,0.96)",
-    borderRadius: 22,
-    padding: 22,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#263746"
+    position: "absolute", bottom: 92, left: 18, right: 18,
+    backgroundColor: "rgba(12,18,26,0.96)", borderRadius: 22,
+    padding: 18, alignItems: "center", borderWidth: 1, borderColor: "#263746"
   },
-  speedLabel: {
-    color: "#9ba9b8",
-    fontSize: 11,
-    letterSpacing: 2
+  speedLabel: { color: "#9ba9b8", fontSize: 11, letterSpacing: 2 },
+  speedRow: { flexDirection: "row", alignItems: "baseline", marginTop: 5 },
+  speed: { color: "#ffffff", fontSize: 68, fontWeight: "900" },
+  unit: { color: "#00d9ff", fontSize: 18, marginLeft: 8 },
+  line: { height: 1, backgroundColor: "#30404e", width: "100%", marginVertical: 10 },
+  radar: { color: "#00d9ff", fontSize: 13, fontWeight: "bold", letterSpacing: 1 },
+  status: { color: "#a9b5c2", fontSize: 10, marginTop: 7, textAlign: "center" },
+  backgroundButton: {
+    marginTop: 14, minHeight: 44, paddingHorizontal: 15,
+    borderRadius: 12, backgroundColor: "#062b36", borderWidth: 1,
+    borderColor: "#00d9ff", alignItems: "center", justifyContent: "center", width: "100%"
   },
-  speedRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    marginTop: 5
-  },
-  speed: {
-    color: "#ffffff",
-    fontSize: 76,
-    fontWeight: "900"
-  },
-  unit: {
-    color: "#00d9ff",
-    fontSize: 18,
-    marginLeft: 8
-  },
-  line: {
-    height: 1,
-    backgroundColor: "#30404e",
-    width: "100%",
-    marginVertical: 12
-  },
-  radar: {
-    color: "#00d9ff",
-    fontSize: 13,
-    fontWeight: "bold",
-    letterSpacing: 1
-  },
-  status: {
-    color: "#a9b5c2",
-    fontSize: 10,
-    marginTop: 8
-  },
+  backgroundButtonOn: { backgroundColor: "#12382c", borderColor: "#3bd18b" },
+  backgroundButtonText: { color: "#ffffff", fontSize: 10, fontWeight: "800", letterSpacing: 0.5, textAlign: "center" },
   centerButton: {
-    position: "absolute",
-    right: 25,
-    bottom: 390,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: "#111b26",
-    borderWidth: 1,
-    borderColor: "#00d9ff",
-    alignItems: "center",
-    justifyContent: "center"
+    position: "absolute", right: 25, top: 125, width: 48, height: 48,
+    borderRadius: 24, backgroundColor: "#111b26", borderWidth: 1,
+    borderColor: "#00d9ff", alignItems: "center", justifyContent: "center"
   },
-  centerText: {
-    color: "#00d9ff",
-    fontSize: 28
-  },
-  bottom: {
-    position: "absolute",
-    bottom: 25,
-    alignSelf: "center",
-    alignItems: "center"
-  },
-  bottomTitle: {
-    color: "#ffffff",
-    fontSize: 12,
-    fontWeight: "bold",
-    letterSpacing: 3
-  },
-  bottomText: {
-    color: "#778594",
-    fontSize: 10,
-    marginTop: 4
-  }
+  centerText: { color: "#00d9ff", fontSize: 28 },
+  bottom: { position: "absolute", bottom: 25, alignSelf: "center", alignItems: "center" },
+  bottomTitle: { color: "#ffffff", fontSize: 12, fontWeight: "bold", letterSpacing: 3 },
+  bottomText: { color: "#778594", fontSize: 10, marginTop: 4 }
 });

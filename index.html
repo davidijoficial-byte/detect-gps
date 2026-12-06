@@ -63,6 +63,16 @@
     .route-panel .route-steps{margin-top:4px!important;padding:5px 2px 2px!important;font-size:12px!important;line-height:1.25!important}
     .route-panel .route-steps .step{padding:3px 0!important;font-size:12px!important;line-height:1.25!important}
     .route-panel .route-steps strong{font-size:9px!important;margin-bottom:2px!important}
+    .radar-alert{position:absolute;z-index:640;top:calc(env(safe-area-inset-top) + 82px);left:12px;max-width:205px;padding:8px 11px;border:1px solid #ff9a32;border-radius:11px;background:rgba(35,22,10,.94);color:#fff;font-size:11px;line-height:1.35;box-shadow:0 5px 18px #0007;display:none}
+    .radar-alert.active{display:block}.radar-alert strong{display:block;color:#ffb15c;font-size:10px;letter-spacing:1px;margin-bottom:2px}
+    .controls .mode-button{font-size:10px;letter-spacing:.5px}
+    body.driving-mode header,body.driving-mode footer{display:none}
+    body.driving-mode .speed-panel{left:50%;right:auto;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 24px);width:190px;padding:12px;border-radius:18px;background:rgba(9,15,22,.86)}
+    body.driving-mode #speed{font-size:64px}
+    body.driving-mode .speed-label{font-size:9px}
+    body.driving-mode .rule,body.driving-mode .radar,body.driving-mode #status{display:none}
+    body.driving-mode .route-panel{top:calc(env(safe-area-inset-top) + 128px)!important}
+    body.driving-mode .radar-alert{top:calc(env(safe-area-inset-top) + 82px)}
 
   </style>
 </head>
@@ -70,7 +80,8 @@
   <div id="map" aria-label="Mapa GPS"></div>
   <div class="shade"></div>
   <header><div class="logo">DETECT<span> GPS</span></div><div class="subtitle">SMART DRIVE SYSTEM</div></header>
-  <div class="controls"><button id="voice" aria-label="Activar avisos por voz" title="Activar avisos por voz">🔊</button><button id="center" aria-label="Centrar mapa" title="Centrar mapa">◎</button></div>
+  <div class="controls"><button id="voice" aria-label="Activar avisos por voz" title="Activar avisos por voz">🔇</button><button id="center" aria-label="Centrar mapa" title="Centrar mapa">◎</button><button id="mode" class="mode-button" aria-label="Modo conducción" title="Modo conducción">MODO</button></div>
+  <div id="radarAlert" class="radar-alert" role="status" aria-live="polite"></div>
   <button class="route-toggle" id="routeToggle" type="button" aria-label="Buscar ruta">RUTA</button>
   <form class="route-search" id="routeForm"><input id="destination" type="search" placeholder="¿A dónde quieres ir?" autocomplete="off" aria-label="Destino"><button type="submit">IR</button></form>
   <section class="route-panel" id="routePanel"><div class="route-panel-head"><div class="route-note" id="routeNote"></div><button class="route-cancel" id="cancelRoute" type="button">CANCELAR</button></div><div class="route-steps" id="routeSteps"></div></section>
@@ -89,8 +100,22 @@
       subdomains:'abc',maxZoom:19,attribution:'© OpenStreetMap contributors'
     }).addTo(map);
     let marker=null,watchId=null,lastPosition=null,routeLayer=null;
-    let radarFeatures=[],voiceEnabled=false;
+    let radarFeatures=[],voiceEnabled=false,radarLayer=null;
     const alerted=new Set();
+    let routeDestination=null,routeGeometryCoords=[],offRouteCount=0,rerouting=false,lastRerouteAt=0;
+    const radarAlertEl=document.getElementById('radarAlert');
+    function speak(message){
+      if(!voiceEnabled||!('speechSynthesis' in window))return;
+      window.speechSynthesis.cancel();
+      const utterance=new SpeechSynthesisUtterance(message);
+      utterance.lang='es-ES';utterance.rate=1;utterance.pitch=1;
+      window.speechSynthesis.speak(utterance);
+    }
+    function radarType(feature){
+      const p=feature.properties||{};
+      const labels={fixed:'Radar fijo',section:'Radar de tramo',trailer:'Radar móvil anunciado',mobile_announced:'Control móvil anunciado',mobile_stretch:'Tramo con controles móviles',mobile_recurring:'Control móvil habitual',stretch:'Tramo de control',reported:'Control comunicado'};
+      return labels[p.kind]||'Punto de control anunciado';
+    }
     const RADAR_FEED='https://geiserx.github.io/radares-anunciados-ha/feed.geojson';
     function distanceMeters(a,b){
       const R=6371000,rad=v=>v*Math.PI/180;
@@ -101,13 +126,8 @@
     function speakRadar(feature,distance){
       if(!voiceEnabled||!('speechSynthesis' in window))return;
       const p=feature.properties||{};
-      const label=p.kind==='section'?'radar de tramo':'radar';
       const road=p.road_ref?' en '+p.road_ref:'';
-      const message='Atención. '+label+road+'. A '+Math.round(distance/50)*50+' metros.';
-      window.speechSynthesis.cancel();
-      const utterance=new SpeechSynthesisUtterance(message);
-      utterance.lang='es-ES';utterance.rate=1;utterance.pitch=1;
-      window.speechSynthesis.speak(utterance);
+      speak('Atención. '+radarType(feature)+road+'. A '+Math.round(distance/50)*50+' metros.');
     }
     async function loadRadars(){
       try{
@@ -118,7 +138,7 @@
           const p=f.properties||{};
           return p.active!==false && ['fixed','section','trailer','mobile_announced','mobile_stretch','mobile_recurring','stretch','reported'].includes(p.kind);
         });
-        const layer=L.geoJSON({type:'FeatureCollection',features:radarFeatures},{
+        radarLayer=L.geoJSON({type:'FeatureCollection',features:radarFeatures},{
           pointToLayer:(feature,latlng)=>L.marker(latlng,{icon:L.divIcon({className:'',html:'<div class="radar-dot">!</div>',iconSize:[22,22],iconAnchor:[11,11]})}),
           style:()=>({color:'#ff8a00',weight:5,opacity:.8,dashArray:'8 7'})
         }).addTo(map);
@@ -141,14 +161,23 @@
       }
       if(nearest&&nearestDistance<3000){
         const p=nearest.properties||{};
-        statusEl.textContent='RADAR A '+Math.round(nearestDistance)+' m · '+(p.road_ref||p.name||'CONTROL DE VELOCIDAD');
-      }
+        radarAlertEl.innerHTML='<strong>'+radarType(nearest).toUpperCase()+'</strong>'+Math.round(nearestDistance)+' m'+(p.road_ref?' · '+p.road_ref:'');
+        radarAlertEl.classList.add('active');
+      }else{radarAlertEl.classList.remove('active');}
     }
     document.getElementById('voice').addEventListener('click',()=>{
-      voiceEnabled=true;
-      if('speechSynthesis' in window){const test=new SpeechSynthesisUtterance('Avisos por voz activados');test.lang='es-ES';window.speechSynthesis.speak(test);}
-      document.getElementById('voice').textContent='🔔';
-      statusEl.textContent='AVISOS POR VOZ ACTIVADOS';
+      voiceEnabled=!voiceEnabled;
+      const button=document.getElementById('voice');
+      button.textContent=voiceEnabled?'🔔':'🔇';
+      button.setAttribute('aria-label',voiceEnabled?'Desactivar avisos por voz':'Activar avisos por voz');
+      if(!voiceEnabled&&'speechSynthesis' in window)window.speechSynthesis.cancel();
+      if(voiceEnabled)speak('Avisos por voz activados');
+      statusEl.textContent=voiceEnabled?'AVISOS POR VOZ ACTIVADOS':'AVISOS POR VOZ DESACTIVADOS';
+    });
+    document.getElementById('mode').addEventListener('click',()=>{
+      document.body.classList.toggle('driving-mode');
+      document.getElementById('mode').textContent=document.body.classList.contains('driving-mode')?'NORMAL':'MODO';
+      setTimeout(()=>map.invalidateSize(),100);
     });
 
     const routeNote=document.getElementById('routeNote');
@@ -158,6 +187,53 @@
     const routePanel=document.getElementById('routePanel');
     let activeRouteSteps=[];
     let currentStepIndex=0;
+    function announceCurrentStep(){
+      if(!activeRouteSteps.length||currentStepIndex>=activeRouteSteps.length)return;
+      const step=activeRouteSteps[currentStepIndex],coords=step.geometry?.coordinates||[],end=coords.length?coords[coords.length-1]:step.maneuver?.location;
+      let meters=Number.isFinite(step.distance)?Math.round(step.distance):0;
+      if(lastPosition&&end)meters=Math.max(0,Math.round(distanceBetween(lastPosition[0],lastPosition[1],end[1],end[0])));
+      speak((meters>0?'En '+meters+' metros, ':'')+maneuverText(step));
+    }
+    function pointToSegmentDistance(point,a,b){
+      const lat0=point[0]*Math.PI/180,scaleX=111320*Math.cos(lat0),scaleY=110540;
+      const px=point[1]*scaleX,py=point[0]*scaleY,ax=a[0]*scaleX,ay=a[1]*scaleY,bx=b[0]*scaleX,by=b[1]*scaleY;
+      const dx=bx-ax,dy=by-ay,len=dx*dx+dy*dy;
+      const t=len?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/len)):0;
+      return Math.hypot(px-(ax+t*dx),py-(ay+t*dy));
+    }
+    function distanceFromRoute(point){
+      let min=Infinity;
+      for(let i=1;i<routeGeometryCoords.length;i++){
+        const a=[routeGeometryCoords[i-1][1],routeGeometryCoords[i-1][0]],b=[routeGeometryCoords[i][1],routeGeometryCoords[i][0]];
+        min=Math.min(min,pointToSegmentDistance(point,a,b));
+        if(min<20)return min;
+      }
+      return min;
+    }
+    async function recalculateRoute(){
+      if(!routeDestination||!lastPosition||rerouting||Date.now()-lastRerouteAt<15000)return;
+      rerouting=true;lastRerouteAt=Date.now();routeNote.textContent='Recalculando ruta...';
+      try{
+        const origin=[lastPosition[1],lastPosition[0]];
+        const url='https://router.project-osrm.org/route/v1/driving/'+origin.join(',')+';'+routeDestination.join(',')+'?overview=full&geometries=geojson&steps=true';
+        const response=await fetch(url);if(!response.ok)throw new Error('route');
+        const data=await response.json();if(data.code!=='Ok'||!data.routes?.length)throw new Error('route');
+        const route=data.routes[0];if(routeLayer)map.removeLayer(routeLayer);
+        routeLayer=L.geoJSON(route.geometry,{style:{color:'#00d9ff',weight:6,opacity:.9}}).addTo(map);
+        routeGeometryCoords=route.geometry.coordinates||[];
+        activeRouteSteps=(route.legs||[]).flatMap(leg=>leg.steps||[]).filter(step=>step.distance>8);
+        currentStepIndex=0;offRouteCount=0;
+        routeNote.textContent='RUTA ACTUALIZADA · '+(route.distance/1000).toFixed(1)+' km · '+Math.round(route.duration/60)+' min';
+        renderCurrentStep();announceCurrentStep();speak('Ruta actualizada');
+      }catch(error){routeNote.textContent='No se pudo recalcular. Sigue las indicaciones con precaución.';console.warn(error);}
+      finally{rerouting=false;}
+    }
+    function checkOffRoute(position){
+      if(!routeDestination||!routeGeometryCoords.length||rerouting||!position||position.coords.accuracy>50)return;
+      const distance=distanceFromRoute([position.coords.latitude,position.coords.longitude]);
+      if(distance>110)offRouteCount++;else offRouteCount=0;
+      if(offRouteCount>=3)recalculateRoute();
+    }
     function distanceBetween(lat1,lon1,lat2,lon2){const rad=v=>v*Math.PI/180;const dLat=rad(lat2-lat1),dLon=rad(lon2-lon1);const a=Math.sin(dLat/2)**2+Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(dLon/2)**2;return 6371000*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));}
     function renderCurrentStep(){
       if(!activeRouteSteps.length||currentStepIndex>=activeRouteSteps.length){routeSteps.innerHTML='<div class="step"><strong>DESTINO ALCANZADO</strong>Has llegado a tu destino.</div>';routeSteps.style.display='block';return;}
@@ -175,11 +251,11 @@
       const step=activeRouteSteps[currentStepIndex],coords=step.geometry?.coordinates||[],end=coords.length?coords[coords.length-1]:step.maneuver?.location;
       if(!end)return;
       const remaining=distanceBetween(lastPosition[0],lastPosition[1],end[1],end[0]);
-      if(remaining<=30&&currentStepIndex<activeRouteSteps.length-1){currentStepIndex++;}
+      if(remaining<=30&&currentStepIndex<activeRouteSteps.length-1){currentStepIndex++;announceCurrentStep();}
       renderCurrentStep();
     }
     routeToggle.addEventListener('click',()=>{routeForm.classList.toggle('open');if(routeForm.classList.contains('open'))document.getElementById('destination').focus();});
-    document.getElementById('cancelRoute').addEventListener('click',()=>{if(routeLayer){map.removeLayer(routeLayer);routeLayer=null;}routePanel.classList.remove('active');routeSteps.innerHTML='';routeSteps.style.display='none';routeNote.textContent='';activeRouteSteps=[];currentStepIndex=0;routeForm.classList.remove('open');routeToggle.classList.remove('hidden');});
+    document.getElementById('cancelRoute').addEventListener('click',()=>{if(routeLayer){map.removeLayer(routeLayer);routeLayer=null;}routePanel.classList.remove('active');routeSteps.innerHTML='';routeSteps.style.display='none';routeNote.textContent='';activeRouteSteps=[];currentStepIndex=0;routeDestination=null;routeGeometryCoords=[];offRouteCount=0;routeForm.classList.remove('open');routeToggle.classList.remove('hidden');});
     function maneuverText(step){
       const m=step.maneuver||{},type=m.type||'continue',modifier=m.modifier||'';
       const names={'turn':'gira','roundabout':'entra en la rotonda','rotary':'entra en la rotonda','exit roundabout':'sal de la rotonda','merge':'incorpórate','fork':'mantente','end of road':'al final de la vía','continue':'continúa','depart':'sal','arrive':'has llegado'};
@@ -201,6 +277,7 @@
         const places=await geoResponse.json();
         if(!places.length){routeNote.textContent='No se ha encontrado ese destino.';return;}
         const destination=[Number(places[0].lon),Number(places[0].lat)];
+        routeDestination=destination;offRouteCount=0;
         const origin=[lastPosition[1],lastPosition[0]];
         const routeResponse=await fetch('https://router.project-osrm.org/route/v1/driving/'+origin.join(',')+';'+destination.join(',')+'?overview=full&geometries=geojson&steps=true');
         if(!routeResponse.ok)throw new Error('No se pudo calcular la ruta');
@@ -209,10 +286,11 @@
         if(routeLayer)map.removeLayer(routeLayer);
         const route=routeData.routes[0];
         routeLayer=L.geoJSON(route.geometry,{style:{color:'#00d9ff',weight:6,opacity:.9}}).addTo(map);
+        routeGeometryCoords=route.geometry.coordinates||[];
         map.fitBounds(routeLayer.getBounds(),{padding:[45,45]});
         activeRouteSteps=(route.legs||[]).flatMap(leg=>leg.steps||[]).filter(step=>step.distance>8);
         currentStepIndex=0;
-        renderCurrentStep();
+        renderCurrentStep();announceCurrentStep();
         routeNote.textContent='RUTA · '+(route.distance/1000).toFixed(1)+' km · '+Math.round(route.duration/60)+' min';
         routePanel.classList.add('active');routeForm.classList.remove('open');routeToggle.classList.add('hidden');
       }catch(error){routeNote.textContent='No se pudo calcular la ruta. Inténtalo de nuevo.';routePanel.classList.add('active');console.warn(error);}
@@ -228,6 +306,7 @@
         speedEl.textContent=Number.isFinite(c.speed)&&c.speed>=0?Math.round(c.speed*3.6):0;
         checkNearbyRadars(pos);
         updateRouteProgress();
+        checkOffRoute(pos);
         if(!marker){const el=document.createElement('div');el.className='gps-dot';marker=L.marker([c.latitude,c.longitude],{icon:L.divIcon({className:'',html:'<div class="gps-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map);map.setView([c.latitude,c.longitude],16,{animate:true});}
         else marker.setLatLng([c.latitude,c.longitude]);
         statusEl.textContent='GPS ACTIVO · PRECISIÓN ±'+Math.round(c.accuracy||0)+' m';

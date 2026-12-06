@@ -54,6 +54,16 @@
     footer{position:absolute;z-index:500;bottom:calc(env(safe-area-inset-bottom) + 25px);left:0;right:0;text-align:center;pointer-events:none}
     .foot-title{font-size:12px;font-weight:800;letter-spacing:3px}.foot-note{font-size:10px;color:#778594;margin-top:4px}
     @media(max-height:700px){.speed-panel{bottom:calc(env(safe-area-inset-bottom) + 95px);padding:15px}#speed{font-size:66px}}
+  
+    /* Navegación compacta en la esquina superior derecha */
+    .route-panel{top:calc(env(safe-area-inset-top) + 10px)!important;left:auto!important;right:10px!important;width:min(224px,calc(100% - 20px));padding:7px 8px!important;border-radius:12px!important;background:rgba(9,15,22,.94)!important}
+    .route-panel-head{gap:5px!important;align-items:center!important}
+    .route-panel .route-note{font-size:10px!important;line-height:1.25!important}
+    .route-panel .route-cancel{height:27px!important;min-width:49px!important;padding:0 6px!important;font-size:9px!important;border-radius:8px!important}
+    .route-panel .route-steps{margin-top:4px!important;padding:5px 2px 2px!important;font-size:12px!important;line-height:1.25!important}
+    .route-panel .route-steps .step{padding:3px 0!important;font-size:12px!important;line-height:1.25!important}
+    .route-panel .route-steps strong{font-size:9px!important;margin-bottom:2px!important}
+
   </style>
 </head>
 <body>

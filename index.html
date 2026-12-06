@@ -37,7 +37,11 @@
     .route-search input{flex:1;min-width:0;background:#1a2633;border:1px solid #344656;border-radius:10px;color:#fff;padding:0 12px;font-size:14px;outline:none}
     .route-search input::placeholder{color:#8794a5}
     .route-search button{width:54px;height:44px;border-radius:12px;font-size:13px;background:#062b36}
-    .route-note{position:absolute;z-index:650;top:calc(env(safe-area-inset-top) + 172px);left:24px;right:24px;color:#d9e3ec;font-size:11px;text-shadow:0 1px 3px #000;pointer-events:none}\n    .route-steps{position:absolute;z-index:650;top:calc(env(safe-area-inset-top) + 198px);left:16px;right:16px;max-height:150px;overflow:auto;padding:10px 12px;border:1px solid #344656;border-radius:12px;background:rgba(12,18,26,.94);color:#eaf4fb;font-size:11px;display:none;box-shadow:0 6px 20px #0007}\n    .route-steps .step{padding:5px 0;border-bottom:1px solid #263746}\n    .route-steps .step:last-child{border:0}\n    .route-steps strong{color:var(--cyan)}
+    .route-note{position:absolute;z-index:650;top:calc(env(safe-area-inset-top) + 172px);left:24px;right:24px;color:#d9e3ec;font-size:11px;text-shadow:0 1px 3px #000;pointer-events:none}
+    .route-steps{position:absolute;z-index:650;top:calc(env(safe-area-inset-top) + 198px);left:16px;right:16px;max-height:150px;overflow:auto;padding:10px 12px;border:1px solid #344656;border-radius:12px;background:rgba(12,18,26,.94);color:#eaf4fb;font-size:11px;display:none;box-shadow:0 6px 20px #0007}
+    .route-steps .step{padding:5px 0;border-bottom:1px solid #263746}
+    .route-steps .step:last-child{border:0}
+    .route-steps strong{color:var(--cyan)}
     footer{position:absolute;z-index:500;bottom:calc(env(safe-area-inset-bottom) + 25px);left:0;right:0;text-align:center;pointer-events:none}
     .foot-title{font-size:12px;font-weight:800;letter-spacing:3px}.foot-note{font-size:10px;color:#778594;margin-top:4px}
     @media(max-height:700px){.speed-panel{bottom:calc(env(safe-area-inset-bottom) + 95px);padding:15px}#speed{font-size:66px}}
@@ -49,7 +53,8 @@
   <header><div class="logo">DETECT<span> GPS</span></div><div class="subtitle">SMART DRIVE SYSTEM</div></header>
   <div class="controls"><button id="voice" aria-label="Activar avisos por voz" title="Activar avisos por voz">🔊</button><button id="center" aria-label="Centrar mapa" title="Centrar mapa">◎</button></div>
   <form class="route-search" id="routeForm"><input id="destination" type="search" placeholder="¿A dónde quieres ir?" autocomplete="off" aria-label="Destino"><button type="submit">IR</button></form>
-  <div class="route-note" id="routeNote"></div>\n  <div class="route-steps" id="routeSteps"></div>
+  <div class="route-note" id="routeNote"></div>
+  <div class="route-steps" id="routeSteps"></div>
   <section class="speed-panel">
     <div class="speed-label">VELOCIDAD ACTUAL</div>
     <div class="speed-row"><span id="speed">0</span><span class="unit">km/h</span></div>
@@ -127,7 +132,16 @@
       statusEl.textContent='AVISOS POR VOZ ACTIVADOS';
     });
 
-    const routeNote=document.getElementById('routeNote');\n    const routeSteps=document.getElementById('routeSteps');\n    function maneuverText(step){\n      const m=step.maneuver||{},type=m.type||'continue',modifier=m.modifier||'';\n      const names={'turn':'gira','roundabout':'entra en la rotonda','rotary':'entra en la rotonda','exit roundabout':'sal de la rotonda','merge':'incorpórate','fork':'mantente','end of road':'al final de la vía','continue':'continúa','depart':'sal','arrive':'has llegado'};\n      let phrase=names[type]||'continúa';\n      if(type==='turn'||type==='fork'||type==='end of road'||type==='merge'){const dirs={'left':'a la izquierda','right':'a la derecha','slight left':'ligeramente a la izquierda','slight right':'ligeramente a la derecha','sharp left':'cerrado a la izquierda','sharp right':'cerrado a la derecha','straight':'recto','uturn':'en U'};phrase+=' '+(dirs[modifier]||modifier);}\n      if(type==='roundabout'||type==='rotary')phrase+=' y toma la salida '+(m.exit||'indicada');\n      return phrase+(step.name?' por '+step.name:'');\n    }
+    const routeNote=document.getElementById('routeNote');
+    const routeSteps=document.getElementById('routeSteps');
+    function maneuverText(step){
+      const m=step.maneuver||{},type=m.type||'continue',modifier=m.modifier||'';
+      const names={'turn':'gira','roundabout':'entra en la rotonda','rotary':'entra en la rotonda','exit roundabout':'sal de la rotonda','merge':'incorpórate','fork':'mantente','end of road':'al final de la vía','continue':'continúa','depart':'sal','arrive':'has llegado'};
+      let phrase=names[type]||'continúa';
+      if(type==='turn'||type==='fork'||type==='end of road'||type==='merge'){const dirs={'left':'a la izquierda','right':'a la derecha','slight left':'ligeramente a la izquierda','slight right':'ligeramente a la derecha','sharp left':'cerrado a la izquierda','sharp right':'cerrado a la derecha','straight':'recto','uturn':'en U'};phrase+=' '+(dirs[modifier]||modifier);}
+      if(type==='roundabout'||type==='rotary')phrase+=' y toma la salida '+(m.exit||'indicada');
+      return phrase+(step.name?' por '+step.name:'');
+    }
     document.getElementById('routeForm').addEventListener('submit',async event=>{
       event.preventDefault();
       const query=document.getElementById('destination').value.trim();
@@ -149,7 +163,10 @@
         const route=routeData.routes[0];
         routeLayer=L.geoJSON(route.geometry,{style:{color:'#00d9ff',weight:6,opacity:.9}}).addTo(map);
         map.fitBounds(routeLayer.getBounds(),{padding:[45,45]});
-        const steps=(route.legs||[]).flatMap(leg=>leg.steps||[]).filter(step=>step.distance>8);\n        routeSteps.innerHTML=steps.slice(0,5).map((step,i)=>'<div class="step"><strong>'+(i+1)+'. '+Math.round(step.distance)+' m</strong> · '+maneuverText(step)+'</div>').join('');\n        routeSteps.style.display=steps.length?'block':'none';\n        routeNote.textContent='Ruta: '+(route.distance/1000).toFixed(1)+' km · '+Math.round(route.duration/60)+' min · '+steps.length+' indicaciones';
+        const steps=(route.legs||[]).flatMap(leg=>leg.steps||[]).filter(step=>step.distance>8);
+        routeSteps.innerHTML=steps.slice(0,5).map((step,i)=>'<div class="step"><strong>'+(i+1)+'. '+Math.round(step.distance)+' m</strong> · '+maneuverText(step)+'</div>').join('');
+        routeSteps.style.display=steps.length?'block':'none';
+        routeNote.textContent='Ruta: '+(route.distance/1000).toFixed(1)+' km · '+Math.round(route.duration/60)+' min · '+steps.length+' indicaciones';
       }catch(error){routeNote.textContent='No se pudo calcular la ruta. Inténtalo de nuevo.';console.warn(error);}
     });
     loadRadars();

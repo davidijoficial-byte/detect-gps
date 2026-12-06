@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="DETECT GPS">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
   <title>DETECT GPS</title>
   <style>
     :root{color-scheme:dark;--cyan:#00d9ff;--panel:rgba(12,18,26,.96)}
@@ -63,7 +63,7 @@
     <div id="status" role="status">CONECTANDO GPS...</div>
   </section>
   <footer><div class="foot-title">DETECT GPS</div><div class="foot-note">Conduce informado. Conduce seguro.</div></footer>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([37.3891,-5.9845],12);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{

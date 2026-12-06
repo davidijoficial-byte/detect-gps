@@ -2,23 +2,30 @@
   "expo": {
     "name": "DETECT GPS",
     "slug": "detect-gps",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.davidijoficial.detectgps",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "DETECT GPS utiliza tu ubicación para mostrar tu posición y velocidad durante la conducción."
+        "NSLocationWhenInUseUsageDescription": "DETECT GPS utiliza tu ubicación para mostrar tu posición, velocidad y avisarte de puntos de control.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "DETECT GPS necesita tu ubicación incluso en segundo plano para avisarte de radares durante la conducción.",
+        "NSLocationAlwaysUsageDescription": "DETECT GPS necesita tu ubicación en segundo plano para avisarte de radares durante la conducción."
       }
     },
     "plugins": [
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "DETECT GPS necesita acceder a tu ubicación para mostrar tu posición y velocidad."
+          "locationWhenInUsePermission": "DETECT GPS necesita acceder a tu ubicación para mostrar tu posición y velocidad.",
+          "locationAlwaysAndWhenInUsePermission": "DETECT GPS utiliza tu ubicación en segundo plano para mantener los avisos de radares durante la conducción.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "owner": "deijota"
   }

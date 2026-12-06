@@ -17,7 +17,7 @@
     html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151c;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     #map{position:absolute;inset:0;background:#10151c}
     .leaflet-control-attribution{font-size:8px!important;background:rgba(12,18,26,.72)!important;color:#8794a5!important}.leaflet-control-attribution a{color:#00b9d9!important}.leaflet-control-zoom{display:none!important}
-    .gps-dot{width:18px;height:18px;border:3px solid #fff;border-radius:50%;background:#00d9ff;box-shadow:0 0 0 7px rgba(0,217,255,.22),0 0 18px #00d9ff}
+    .radar-dot{width:22px;height:22px;border:2px solid #fff;border-radius:50%;background:#ff8a00;box-shadow:0 0 0 5px rgba(255,138,0,.2);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:900}.gps-dot{width:18px;height:18px;border:3px solid #fff;border-radius:50%;background:#00d9ff;box-shadow:0 0 0 7px rgba(0,217,255,.22),0 0 18px #00d9ff}
     .shade{position:absolute;inset:0;z-index:400;pointer-events:none;background:linear-gradient(180deg,rgba(8,13,20,.18),transparent 25%,transparent 60%,rgba(8,13,20,.14))}
     header{position:absolute;z-index:500;top:calc(env(safe-area-inset-top) + 22px);left:22px;pointer-events:none}
     .logo{font-size:27px;font-weight:900;letter-spacing:2px}.logo span{color:var(--cyan)}
@@ -42,7 +42,7 @@
   <div id="map" aria-label="Mapa GPS"></div>
   <div class="shade"></div>
   <header><div class="logo">DETECT<span> GPS</span></div><div class="subtitle">SMART DRIVE SYSTEM</div></header>
-  <div class="controls"><button id="center" aria-label="Centrar mapa" title="Centrar mapa">◎</button></div>
+  <div class="controls"><button id="voice" aria-label="Activar avisos por voz" title="Activar avisos por voz">🔊</button><button id="center" aria-label="Centrar mapa" title="Centrar mapa">◎</button></div>
   <section class="speed-panel">
     <div class="speed-label">VELOCIDAD ACTUAL</div>
     <div class="speed-row"><span id="speed">0</span><span class="unit">km/h</span></div>
@@ -58,6 +58,68 @@
       subdomains:'abc',maxZoom:19,attribution:'© OpenStreetMap contributors'
     }).addTo(map);
     let marker=null,watchId=null,lastPosition=null;
+    let radarFeatures=[],voiceEnabled=false;
+    const alerted=new Set();
+    const RADAR_FEED='https://geiserx.github.io/radares-anunciados-ha/feed.geojson';
+    function distanceMeters(a,b){
+      const R=6371000,rad=v=>v*Math.PI/180;
+      const dLat=rad(b[0]-a[0]),dLon=rad(b[1]-a[1]);
+      const x=Math.sin(dLat/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(dLon/2)**2;
+      return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+    }
+    function speakRadar(feature,distance){
+      if(!voiceEnabled||!('speechSynthesis' in window))return;
+      const p=feature.properties||{};
+      const label=p.kind==='section'?'radar de tramo':'radar';
+      const road=p.road_ref?' en '+p.road_ref:'';
+      const message='Atención. '+label+road+'. A '+Math.round(distance/50)*50+' metros.';
+      window.speechSynthesis.cancel();
+      const utterance=new SpeechSynthesisUtterance(message);
+      utterance.lang='es-ES';utterance.rate=1;utterance.pitch=1;
+      window.speechSynthesis.speak(utterance);
+    }
+    async function loadRadars(){
+      try{
+        const response=await fetch(RADAR_FEED,{cache:'no-store'});
+        if(!response.ok)throw new Error('HTTP '+response.status);
+        const data=await response.json();
+        radarFeatures=(data.features||[]).filter(f=>{
+          const p=f.properties||{};
+          return p.active!==false && ['fixed','section','trailer','mobile_announced','mobile_stretch','mobile_recurring','stretch'].includes(p.kind);
+        });
+        const layer=L.geoJSON({type:'FeatureCollection',features:radarFeatures},{
+          pointToLayer:(feature,latlng)=>L.marker(latlng,{icon:L.divIcon({className:'',html:'<div class="radar-dot">!</div>',iconSize:[22,22],iconAnchor:[11,11]})}),
+          style:()=>({color:'#ff8a00',weight:5,opacity:.8,dashArray:'8 7'})
+        }).addTo(map);
+        statusEl.textContent='GPS Y '+radarFeatures.length+' PUNTOS DE CONTROL CARGADOS';
+      }catch(error){console.warn('No se pudieron cargar los radares',error);statusEl.textContent='GPS ACTIVO · RADARES NO DISPONIBLES';}
+    }
+    function checkNearbyRadars(position){
+      if(!position||!radarFeatures.length)return;
+      const here=[position.coords.latitude,position.coords.longitude];
+      let nearest=null,nearestDistance=Infinity;
+      for(const feature of radarFeatures){
+        const geometry=feature.geometry;
+        if(!geometry||geometry.type!=='Point')continue;
+        const coords=geometry.coordinates;
+        const d=distanceMeters(here,[coords[1],coords[0]]);
+        if(d<nearestDistance){nearestDistance=d;nearest=feature;}
+        const id=feature.id||feature.properties?.name||coords.join(',');
+        if(d<=700&&!alerted.has(id)){alerted.add(id);speakRadar(feature,d);}
+        if(d>1800)alerted.delete(id);
+      }
+      if(nearest&&nearestDistance<3000){
+        const p=nearest.properties||{};
+        statusEl.textContent='RADAR A '+Math.round(nearestDistance)+' m · '+(p.road_ref||p.name||'CONTROL DE VELOCIDAD');
+      }
+    }
+    document.getElementById('voice').addEventListener('click',()=>{
+      voiceEnabled=true;
+      if('speechSynthesis' in window){const test=new SpeechSynthesisUtterance('Avisos por voz activados');test.lang='es-ES';window.speechSynthesis.speak(test);}
+      document.getElementById('voice').textContent='🔔';
+      statusEl.textContent='AVISOS POR VOZ ACTIVADOS';
+    });
+    loadRadars();
     const speedEl=document.getElementById('speed'),statusEl=document.getElementById('status');
     function startGPS(){
       if(!navigator.geolocation){statusEl.textContent='Este navegador no admite GPS';return}
@@ -66,6 +128,7 @@
       watchId=navigator.geolocation.watchPosition(pos=>{
         const c=pos.coords;lastPosition=[c.latitude,c.longitude];
         speedEl.textContent=Number.isFinite(c.speed)&&c.speed>=0?Math.round(c.speed*3.6):0;
+        checkNearbyRadars(pos);
         if(!marker){const el=document.createElement('div');el.className='gps-dot';marker=L.marker([c.latitude,c.longitude],{icon:L.divIcon({className:'',html:'<div class="gps-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map);map.setView([c.latitude,c.longitude],16,{animate:true});}
         else marker.setLatLng([c.latitude,c.longitude]);
         statusEl.textContent='GPS ACTIVO · PRECISIÓN ±'+Math.round(c.accuracy||0)+' m';

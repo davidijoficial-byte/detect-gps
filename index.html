@@ -134,10 +134,14 @@
   <script src="./src/offline-maps.js"></script>
   <script>
     const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([37.3891,-5.9845],12);
-    // MapLibre carga el estilo de forma asíncrona. No añadir rutas hasta que el mapa esté listo.
+    // Esperar al evento inicial de carga del mapa; no depender de isStyleLoaded(),
+    // que puede volver a ser false mientras se descargan teselas.
+    let mapHasLoaded=false;
+    const mapReadyPromise=new Promise(resolve=>{
+      map.once('load',()=>{mapHasLoaded=true;resolve();});
+    });
     function waitForMapReady(){
-      if(map.isStyleLoaded())return Promise.resolve();
-      return new Promise(resolve=>map.once('style.load',resolve));
+      return mapHasLoaded?Promise.resolve():mapReadyPromise;
     }
     window.DetectOfflineMaps?.init(map);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
@@ -333,6 +337,7 @@
         await waitForMapReady();
         routeLayer=L.geoJSON(route.geometry,{style:{color:'#00d9ff',weight:6,opacity:.9}}).addTo(map);
         routeGeometryCoords=route.geometry.coordinates||[];
+        map.resize();
         map.fitBounds(routeLayer.getBounds(),{padding:[45,45]});
         activeRouteSteps=(route.legs||[]).flatMap(leg=>leg.steps||[]).filter(step=>step.distance>8);
         currentStepIndex=0;

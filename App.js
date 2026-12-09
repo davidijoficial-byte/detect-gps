@@ -276,11 +276,23 @@ export default function App() {
 }
 
 const darkMap = [
-  { elementType: "geometry", stylers: [{ color: "#171d25" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#8794a5" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#171d25" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#303b49" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#101820" }] }
+  { elementType: "geometry", stylers: [{ color: "#0d1720" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#dce8f1" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#0b1118" }, { weight: 3 }] },
+  { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#435361" }] },
+  { featureType: "administrative.locality", elementType: "labels.text.fill", stylers: [{ color: "#c5d3df" }] },
+  { featureType: "poi", elementType: "geometry", stylers: [{ color: "#172820" }] },
+  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#142820" }] },
+  { featureType: "poi.park", elementType: "labels.text.fill", stylers: [{ color: "#a5c4ad" }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: "#344958" }] },
+  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#263846" }] },
+  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#00a9ce" }] },
+  { featureType: "road.highway", elementType: "geometry.stroke", stylers: [{ color: "#08718b" }] },
+  { featureType: "road.arterial", elementType: "geometry", stylers: [{ color: "#71899d" }] },
+  { featureType: "road.local", elementType: "geometry", stylers: [{ color: "#2b3d4b" }] },
+  { featureType: "transit", elementType: "geometry", stylers: [{ color: "#263846" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#102b3e" }] },
+  { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: "#8dbbd2" }] }
 ];
 
 const styles = StyleSheet.create({

@@ -35,3 +35,17 @@ Se ha documentado el catálogo NAP de la DGT para radares fijos y las fuentes de
 2. Completar Cataluña y País Vasco con sus fuentes oficiales y documentar las lagunas restantes.
 3. Convertir los registros validados a un formato común y probar el motor con datos reales.
 4. Integrar avisos por voz y pitidos en la app nativa, con seguimiento GPS en segundo plano.
+
+
+## Importador DATEX II de radares
+
+Se ha añadido `scripts/parse_dgt_radars.py`, que convierte elementos `PredefinedLocation` con coordenadas válidas en `data/radars.json`. El importador:
+- Rechaza XML que no contenga ubicaciones geográficas válidas.
+- Filtra coordenadas fuera del ámbito geográfico español ampliado.
+- Deduplica por coordenadas.
+- Deja `speedLimitKmh` como `null`: no inventa límites que el feed no publica.
+- No genera datos ficticios si falla el análisis.
+
+Pruebas: `tests/test_radar_parser.py` cubre extracción de coordenadas y rechazo de XML vacío.
+
+**Bloqueo de integración en producción:** el nuevo recurso DATEX2 v3.7 localizado aparece en el entorno `nap-test.dgt.es`, y su ficha no expone una URL de acceso directa en los metadatos visibles. No se debe programar una descarga de producción ni activar avisos hasta verificar el endpoint de descarga real y validar el XML recibido. La versión histórica en `infocar.dgt.es` no se tomará como actual sin comprobar su fecha de actualización.

@@ -82,6 +82,27 @@
     body.driving-mode .route-panel{top:calc(env(safe-area-inset-top) + 128px)!important}
     body.driving-mode .radar-alert{top:calc(env(safe-area-inset-top) + 82px)}
 
+
+    /* Navegación inmersiva: velocímetro compacto y controles bajo demanda */
+    body.navigation-active .speed-panel{
+      left:12px;right:auto;bottom:calc(env(safe-area-inset-bottom) + 14px);
+      width:112px;padding:8px 10px;border-radius:14px;text-align:left;
+      background:rgba(9,15,22,.86);border-color:#314454;box-shadow:0 4px 16px #0006
+    }
+    body.navigation-active .speed-label{font-size:8px;letter-spacing:1px}
+    body.navigation-active .speed-row{justify-content:flex-start;gap:4px;margin-top:1px}
+    body.navigation-active #speed{font-size:36px;line-height:1.05}
+    body.navigation-active .unit{font-size:11px}
+    body.navigation-active .speed-panel .rule,
+    body.navigation-active .speed-panel .radar,
+    body.navigation-active .speed-panel #status{display:none}
+    body.navigation-active.nav-ui-hidden .controls,
+    body.navigation-active.nav-ui-hidden .route-panel,
+    body.navigation-active.nav-ui-hidden .route-search,
+    body.navigation-active.nav-ui-hidden .route-toggle,
+    body.navigation-active.nav-ui-hidden .offline-panel{display:none!important}
+    body.navigation-active .radar-alert{pointer-events:none}
+
   </style>
 </head>
 <body>
@@ -273,7 +294,7 @@
       renderCurrentStep();
     }
     routeToggle.addEventListener('click',()=>{routeForm.classList.toggle('open');if(routeForm.classList.contains('open'))document.getElementById('destination').focus();});
-    document.getElementById('cancelRoute').addEventListener('click',()=>{if(routeLayer){map.removeLayer(routeLayer);routeLayer=null;}routePanel.classList.remove('active');routeSteps.innerHTML='';routeSteps.style.display='none';routeNote.textContent='';activeRouteSteps=[];currentStepIndex=0;routeDestination=null;routeGeometryCoords=[];offRouteCount=0;routeForm.classList.remove('open');routeToggle.classList.remove('hidden');});
+    document.getElementById('cancelRoute').addEventListener('click',()=>{document.body.classList.remove('navigation-active','nav-ui-hidden');if(routeLayer){map.removeLayer(routeLayer);routeLayer=null;}routePanel.classList.remove('active');routeSteps.innerHTML='';routeSteps.style.display='none';routeNote.textContent='';activeRouteSteps=[];currentStepIndex=0;routeDestination=null;routeGeometryCoords=[];offRouteCount=0;routeForm.classList.remove('open');routeToggle.classList.remove('hidden');});
     function maneuverText(step){
       const m=step.maneuver||{},type=m.type||'continue',modifier=m.modifier||'';
       const names={'turn':'gira','roundabout':'entra en la rotonda','rotary':'entra en la rotonda','exit roundabout':'sal de la rotonda','merge':'incorpórate','fork':'mantente','end of road':'al final de la vía','continue':'continúa','depart':'sal','arrive':'has llegado'};
@@ -311,6 +332,7 @@
         renderCurrentStep();announceCurrentStep();
         routeNote.textContent='RUTA · '+(route.distance/1000).toFixed(1)+' km · '+Math.round(route.duration/60)+' min';
         routePanel.classList.add('active');routeForm.classList.remove('open');routeToggle.classList.add('hidden');
+        document.body.classList.add('navigation-active','nav-ui-hidden');
       }catch(error){routeNote.textContent='No se pudo calcular la ruta. Inténtalo de nuevo.';routePanel.classList.add('active');console.warn(error);}
     });
     loadRadars();
@@ -335,6 +357,10 @@
     }
     document.getElementById('center').addEventListener('click',()=>{if(lastPosition)map.setView([lastPosition[0],lastPosition[1]],16,{animate:true});else startGPS()});
     startGPS();
+    map.getContainer().addEventListener('click',()=>{
+      if(!document.body.classList.contains('navigation-active'))return;
+      document.body.classList.toggle('nav-ui-hidden');
+    });
     if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
   </script>
 </body>

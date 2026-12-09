@@ -9,14 +9,18 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.davidijoficial.detectgps",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "DETECT GPS utiliza tu ubicación para mostrar tu posición y velocidad durante la conducción."
+        "NSLocationWhenInUseUsageDescription": "DETECT GPS utiliza tu ubicación para mostrar velocidad, rumbo y avisos de carretera.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "DETECT GPS necesita mantener la ubicación activa durante la conducción, incluso con la pantalla bloqueada, para avisarte de radares y peligros próximos.",
+        "UIBackgroundModes": ["location", "audio"]
       }
     },
     "plugins": [
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "DETECT GPS necesita acceder a tu ubicación para mostrar tu posición y velocidad."
+          "locationWhenInUsePermission": "DETECT GPS utiliza tu ubicación para mostrar velocidad, rumbo y avisos de carretera.",
+          "locationAlwaysAndWhenInUsePermission": "DETECT GPS necesita mantener la ubicación activa durante la conducción para avisarte de radares y peligros próximos.",
+          "isIosBackgroundLocationEnabled": true
         }
       ]
     ],

@@ -144,9 +144,6 @@
       return mapHasLoaded?Promise.resolve():mapReadyPromise;
     }
     window.DetectOfflineMaps?.init(map);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
-      subdomains:'abc',maxZoom:19,attribution:'© OpenStreetMap contributors'
-    }).addTo(map);
     let marker=null,watchId=null,lastPosition=null,routeLayer=null;
     let radarFeatures=[],voiceEnabled=false,radarLayer=null;
     const alerted=new Set();

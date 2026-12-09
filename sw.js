@@ -1,6 +1,6 @@
 const CACHE='detect-gps-pwa-v23';
 const OFFLINE_MAP_CACHE='detect-gps-offline-map-v1';
-const APP_SHELL=['./','./index.html','./manifest.webmanifest'];
+const APP_SHELL=['./','./index.html','./manifest.webmanifest','./src/maplibre-bridge.js','./src/offline-maps.js'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(APP_SHELL)));
   self.skipWaiting();
@@ -17,7 +17,16 @@ self.addEventListener('fetch',event=>{
   const url=new URL(request.url);
   if(request.method!=='GET')return;
   if(url.origin!==self.location.origin){
-    event.respondWith(caches.open(OFFLINE_MAP_CACHE).then(cache=>cache.match(request).then(cached=>cached||fetch(request))));
+    event.respondWith((async()=>{
+      const cache=await caches.open(OFFLINE_MAP_CACHE);
+      const cached=await cache.match(request);
+      if(cached)return cached;
+      const response=await fetch(request);
+      if(response.ok && (url.hostname==='tiles.openfreemap.org' || url.hostname==='unpkg.com')) {
+        await cache.put(request,response.clone());
+      }
+      return response;
+    })());
     return;
   }
   if(request.mode==='navigate'||url.pathname.endsWith('/index.html')||url.pathname.endsWith('/')){

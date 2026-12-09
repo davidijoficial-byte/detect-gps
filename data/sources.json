@@ -1,0 +1,46 @@
+{
+  "catalog": "Punto de Acceso Nacional de Tráfico y Movilidad (NAP)",
+  "checkedAt": "2026-12-09",
+  "sources": [
+    {
+      "id": "dgt-fixed-radars",
+      "name": "Radares fijos DGT",
+      "publisher": "Dirección General de Tráfico",
+      "datasetPage": "https://nap.dgt.es/es/dataset/radares-fijos-dgt",
+      "resourceId": "ffcea735-0835-4305-ba54-6e24162e6a07",
+      "format": "DATEX2 XML",
+      "declaredUpdateFrequency": "1 hora",
+      "coverage": "Red estatal de carreteras excepto Cataluña y País Vasco",
+      "license": "Creative Commons Attribution",
+      "integrationStatus": "identified_not_downloaded_or_parsed",
+      "notes": "No activar avisos hasta validar el recurso descargado, coordenadas, sentido de circulación y límites de velocidad."
+    },
+    {
+      "id": "dgt-incidents",
+      "name": "Incidencias DGT DATEX2 v3.7",
+      "publisher": "Dirección General de Tráfico",
+      "datasetPage": "https://nap.dgt.es/es/dataset",
+      "format": "DATEX2 v3.7",
+      "coverage": "Red estatal excepto Cataluña y País Vasco",
+      "integrationStatus": "identified_not_integrated"
+    },
+    {
+      "id": "sct-incidents",
+      "name": "Incidencias SCT",
+      "publisher": "Servei Català de Trànsit",
+      "datasetPage": "https://nap.dgt.es/es/dataset",
+      "format": "DATEX2",
+      "coverage": "Cataluña",
+      "integrationStatus": "identified_not_integrated"
+    },
+    {
+      "id": "dtgv-incidents",
+      "name": "Incidencias DT-GV",
+      "publisher": "Gobierno Vasco",
+      "datasetPage": "https://nap.dgt.es/es/dataset",
+      "format": "DATEX2",
+      "coverage": "País Vasco",
+      "integrationStatus": "identified_not_integrated"
+    }
+  ]
+}

@@ -357,8 +357,9 @@
     }
     document.getElementById('center').addEventListener('click',()=>{if(lastPosition)map.setView([lastPosition[0],lastPosition[1]],16,{animate:true});else startGPS()});
     startGPS();
-    map.getContainer().addEventListener('click',()=>{
+    document.addEventListener('click',event=>{
       if(!document.body.classList.contains('navigation-active'))return;
+      if(event.target.closest('.controls,.route-panel,.offline-panel,.route-search,.route-toggle'))return;
       document.body.classList.toggle('nav-ui-hidden');
     });
     if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}

@@ -85,7 +85,7 @@
   function geoJSON(data,opts={}){
     const id='detect-geo-'+(++sequence);
     let attachedMap=null, markerItems=[];
-    const features=data&&data.type==='FeatureCollection'?data.features:[data];
+    const features=data&&data.type==='FeatureCollection'?data.features:(data&&['Point','MultiPoint','LineString','MultiLineString','Polygon','MultiPolygon','GeometryCollection'].includes(data.type)?[{type:'Feature',geometry:data,properties:{}}]:[data]);
     const valid=(features||[]).filter(Boolean);
     const collection={type:'FeatureCollection',features:valid};
     return {

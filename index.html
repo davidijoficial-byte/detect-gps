@@ -349,6 +349,10 @@
         checkOffRoute(pos);
         if(!marker){const el=document.createElement('div');el.className='gps-dot';marker=L.marker([c.latitude,c.longitude],{icon:L.divIcon({className:'',html:'<div class="gps-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map);map.setView([c.latitude,c.longitude],16,{animate:true});}
         else marker.setLatLng([c.latitude,c.longitude]);
+        // Durante una ruta activa, mantener la posición del vehículo centrada.
+        if(routeDestination){
+          map.panTo([c.latitude,c.longitude],{animate:true});
+        }
         statusEl.textContent='GPS ACTIVO · PRECISIÓN ±'+Math.round(c.accuracy||0)+' m';
       },err=>{
         const messages={1:'PERMITE LA UBICACIÓN EN AJUSTES',2:'NO SE PUDO OBTENER LA UBICACIÓN',3:'GPS: TIEMPO DE ESPERA AGOTADO'};

@@ -3,7 +3,8 @@
 Aplicación iOS de asistencia a la conducción.
 
 ## Estado actual
-- Panel de conducción sin mapa interactivo.
+- App nativa Expo: panel de conducción sin mapa interactivo.
+- Versión web/PWA: mapa vectorial personalizado con MapLibre.
 - Velocidad GPS en directo.
 - Rumbo y orientación cardinal.
 - Coordenadas y precisión GPS.
@@ -57,4 +58,6 @@ La interfaz del mapa utiliza MapLibre GL JS y el estilo oscuro de OpenFreeMap co
 
 OpenFreeMap publica una instancia gratuita que declara no imponer límites de visualizaciones ni solicitudes, no requiere clave API y ofrece descargas semanales del planeta para autoalojamiento. La atribución de OpenStreetMap/OpenMapTiles debe mantenerse visible.
 
-**Estado:** migración del motor visual realizada en el código. La descarga de regiones para uso sin conexión y el autoalojamiento de mapas todavía están pendientes de implementar y probar.
+**Estado:** la versión web/PWA incorpora un panel para descargar la zona visible en varios niveles de zoom. Las teselas vectoriales, el estilo y los recursos servidos desde OpenFreeMap se guardan en Cache Storage y el service worker intenta servirlos cuando no hay conexión. Hay un límite preventivo de 1.800 teselas por descarga para evitar guardar áreas excesivas.
+
+**Limitaciones importantes:** esta primera implementación está en la versión web/PWA (`index.html`), no en la app nativa Expo (`App.js`). Requiere abrir la aplicación con conexión y descargar previamente cada zona. La disponibilidad real depende de la cuota de almacenamiento del navegador y del soporte de caché del dispositivo. La búsqueda de destinos y el cálculo/recalculo de rutas siguen dependiendo de servicios online; todavía no hay navegación ni cálculo de rutas completamente offline. Pendiente de prueba real en iPhone y Android.

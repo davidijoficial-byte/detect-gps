@@ -17,7 +17,7 @@
     const el = document.getElementById('offlineStatus');
     if (el) el.textContent = message;
   };
-  const tileTemplates = async (style) => {
+  const tileTemplates = async (style, cache) => {
     const templates = [];
     for (const source of Object.values(style.sources || {})) {
       if (Array.isArray(source.tiles)) templates.push(...source.tiles);
@@ -25,6 +25,7 @@
         try {
           const response = await fetch(source.url);
           if (response.ok) {
+            await cache.put(source.url, response.clone());
             const json = await response.json();
             if (Array.isArray(json.tiles)) templates.push(...json.tiles);
           }
@@ -35,7 +36,7 @@
   };
   const expandTemplate = (template, z, x, y) => template
     .replaceAll('{z}', z).replaceAll('{x}', x).replaceAll('{y}', y)
-    .replaceAll('{ratio}', '');
+    .replaceAll('{ratio}', '').replaceAll('{s}', 'a');
 
   async function downloadVisibleArea(map) {
     if (!map || !map.isStyleLoaded()) {
@@ -46,7 +47,8 @@
     const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.floor(map.getZoom())));
     const style = map.getStyle();
     setStatus('Preparando la zona…');
-    const templates = await tileTemplates(style);
+    const cache = await caches.open(CACHE_NAME);
+    const templates = await tileTemplates(style, cache);
     if (!templates.length) {
       setStatus('No se han podido localizar las fuentes del mapa.');
       return;
@@ -71,7 +73,6 @@
       return;
     }
     try {
-      const cache = await caches.open(CACHE_NAME);
       let saved = 0, failed = 0, done = 0;
       const list = [...tiles];
       for (let i = 0; i < list.length; i += 6) {

@@ -310,28 +310,29 @@ const styles = StyleSheet.create({
   accent: { color: "#00d9ff" },
   subtitle: { color: "#8c9aaa", fontSize: 9, letterSpacing: 3, marginTop: 3 },
   speedPanel: {
-    position: "absolute", bottom: 92, left: 18, right: 18,
-    backgroundColor: "rgba(12,18,26,0.96)", borderRadius: 22,
-    padding: 18, alignItems: "center", borderWidth: 1, borderColor: "#263746"
+    position: "absolute", left: 12, bottom: 18, minWidth: 104,
+    backgroundColor: "rgba(9,15,22,0.88)", borderRadius: 14,
+    paddingVertical: 7, paddingHorizontal: 10, alignItems: "flex-start",
+    borderWidth: 1, borderColor: "#314454"
   },
-  speedLabel: { color: "#9ba9b8", fontSize: 11, letterSpacing: 2 },
-  speedRow: { flexDirection: "row", alignItems: "baseline", marginTop: 5 },
-  speed: { color: "#ffffff", fontSize: 68, fontWeight: "900" },
-  unit: { color: "#00d9ff", fontSize: 18, marginLeft: 8 },
+  speedLabel: { color: "#9ba9b8", fontSize: 8, letterSpacing: 1 },
+  speedRow: { flexDirection: "row", alignItems: "baseline", marginTop: 1 },
+  speed: { color: "#ffffff", fontSize: 36, fontWeight: "900" },
+  unit: { color: "#00d9ff", fontSize: 11, marginLeft: 4 },
   line: { height: 1, backgroundColor: "#30404e", width: "100%", marginVertical: 10 },
   radar: { color: "#00d9ff", fontSize: 13, fontWeight: "bold", letterSpacing: 1 },
   status: { color: "#a9b5c2", fontSize: 10, marginTop: 7, textAlign: "center" },
   backgroundButton: {
-    marginTop: 14, minHeight: 44, paddingHorizontal: 15,
+    minHeight: 44, maxWidth: 190, paddingHorizontal: 15,
     borderRadius: 12, backgroundColor: "#062b36", borderWidth: 1,
-    borderColor: "#00d9ff", alignItems: "center", justifyContent: "center", width: "100%"
+    borderColor: "#00d9ff", alignItems: "center", justifyContent: "center"
   },
   backgroundButtonOn: { backgroundColor: "#12382c", borderColor: "#3bd18b" },
   backgroundButtonText: { color: "#ffffff", fontSize: 10, fontWeight: "800", letterSpacing: 0.5, textAlign: "center" },
+  controlStack: { position: "absolute", right: 18, top: 110, alignItems: "flex-end", gap: 10 },
   centerButton: {
-    position: "absolute", right: 25, top: 125, width: 48, height: 48,
-    borderRadius: 24, backgroundColor: "#111b26", borderWidth: 1,
-    borderColor: "#00d9ff", alignItems: "center", justifyContent: "center"
+    width: 48, height: 48, borderRadius: 24, backgroundColor: "#111b26",
+    borderWidth: 1, borderColor: "#00d9ff", alignItems: "center", justifyContent: "center"
   },
   centerText: { color: "#00d9ff", fontSize: 28 },
   bottom: { position: "absolute", bottom: 25, alignSelf: "center", alignItems: "center" },

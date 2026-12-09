@@ -134,6 +134,11 @@
   <script src="./src/offline-maps.js"></script>
   <script>
     const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([37.3891,-5.9845],12);
+    // MapLibre carga el estilo de forma asíncrona. No añadir rutas hasta que el mapa esté listo.
+    function waitForMapReady(){
+      if(map.loaded())return Promise.resolve();
+      return new Promise(resolve=>map.once('load',resolve));
+    }
     window.DetectOfflineMaps?.init(map);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
       subdomains:'abc',maxZoom:19,attribution:'© OpenStreetMap contributors'
@@ -258,6 +263,7 @@
         const response=await fetch(url);if(!response.ok)throw new Error('route');
         const data=await response.json();if(data.code!=='Ok'||!data.routes?.length)throw new Error('route');
         const route=data.routes[0];if(routeLayer)map.removeLayer(routeLayer);
+        await waitForMapReady();
         routeLayer=L.geoJSON(route.geometry,{style:{color:'#00d9ff',weight:6,opacity:.9}}).addTo(map);
         routeGeometryCoords=route.geometry.coordinates||[];
         activeRouteSteps=(route.legs||[]).flatMap(leg=>leg.steps||[]).filter(step=>step.distance>8);
@@ -324,6 +330,7 @@
         if(routeData.code!=='Ok'||!routeData.routes?.length)throw new Error('No hay una ruta disponible');
         if(routeLayer)map.removeLayer(routeLayer);
         const route=routeData.routes[0];
+        await waitForMapReady();
         routeLayer=L.geoJSON(route.geometry,{style:{color:'#00d9ff',weight:6,opacity:.9}}).addTo(map);
         routeGeometryCoords=route.geometry.coordinates||[];
         map.fitBounds(routeLayer.getBounds(),{padding:[45,45]});

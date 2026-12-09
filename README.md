@@ -49,3 +49,12 @@ Se ha añadido `scripts/parse_dgt_radars.py`, que convierte elementos `Predefine
 Pruebas: `tests/test_radar_parser.py` cubre extracción de coordenadas y rechazo de XML vacío.
 
 **Bloqueo de integración en producción:** el nuevo recurso DATEX2 v3.7 localizado aparece en el entorno `nap-test.dgt.es`, y su ficha no expone una URL de acceso directa en los metadatos visibles. No se debe programar una descarga de producción ni activar avisos hasta verificar el endpoint de descarga real y validar el XML recibido. La versión histórica en `infocar.dgt.es` no se tomará como actual sin comprobar su fecha de actualización.
+
+
+## Cartografía vectorial personalizada
+
+La interfaz del mapa utiliza MapLibre GL JS y el estilo oscuro de OpenFreeMap como base vectorial. El adaptador de compatibilidad está en `src/maplibre-bridge.js` y aplica la paleta propia de DETECT GPS a carreteras, agua, edificios, zonas verdes y etiquetas.
+
+OpenFreeMap publica una instancia gratuita que declara no imponer límites de visualizaciones ni solicitudes, no requiere clave API y ofrece descargas semanales del planeta para autoalojamiento. La atribución de OpenStreetMap/OpenMapTiles debe mantenerse visible.
+
+**Estado:** migración del motor visual realizada en el código. La descarga de regiones para uso sin conexión y el autoalojamiento de mapas todavía están pendientes de implementar y probar.

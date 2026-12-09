@@ -136,8 +136,8 @@
     const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([37.3891,-5.9845],12);
     // MapLibre carga el estilo de forma asíncrona. No añadir rutas hasta que el mapa esté listo.
     function waitForMapReady(){
-      if(map.loaded())return Promise.resolve();
-      return new Promise(resolve=>map.once('load',resolve));
+      if(map.isStyleLoaded())return Promise.resolve();
+      return new Promise(resolve=>map.once('style.load',resolve));
     }
     window.DetectOfflineMaps?.init(map);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{

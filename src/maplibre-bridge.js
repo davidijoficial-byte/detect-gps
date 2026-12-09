@@ -69,6 +69,7 @@
     map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right');
     map.addControl(new maplibregl.NavigationControl({showCompass:false,showZoom:false}),'bottom-right');
     map.setView=(latlng,zoom,opts={})=>{map.flyTo({center:[latlng[1],latlng[0]],zoom:zoom||map.getZoom(),essential:true,duration:opts.animate===false?0:650});return map;};
+    map.panTo=(latlng,opts={})=>{map.easeTo({center:[latlng[1],latlng[0]],duration:opts.animate===false?0:450,essential:true});return map;};
     map.invalidateSize=()=>{map.resize();return map;};
     map.fitBounds=(bounds,opts={})=>{
       const sw=bounds[0],ne=bounds[1];
@@ -109,7 +110,10 @@
           const sourceId=id+'-source';
           map.addSource(sourceId,{type:'geojson',data:{type:'FeatureCollection',features:shapes}});
           const sample=typeof opts.style==='function'?opts.style(shapes[0]):(opts.style||{});
-          map.addLayer({id:id+'-line',type:'line',source:sourceId,filter:['any',['==',['geometry-type'],'LineString'],['==',['geometry-type'],'MultiLineString']],paint:{'line-color':sample.color||'#ff8a00','line-width':sample.weight||4,'line-opacity':sample.opacity??0.85,'line-dasharray':sample.dashArray?[2,2]:[1,0]}});
+          const lineFilter=['any',['==',['geometry-type'],'LineString'],['==',['geometry-type'],'MultiLineString']];
+          // Contorno oscuro + trazo luminoso para que toda la ruta destaque sobre el mapa.
+          map.addLayer({id:id+'-casing',type:'line',source:sourceId,filter:lineFilter,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#06121c','line-width':(sample.weight||4)+5,'line-opacity':0.92}});
+          map.addLayer({id:id+'-line',type:'line',source:sourceId,filter:lineFilter,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':sample.color||'#00d9ff','line-width':sample.weight||4,'line-opacity':sample.opacity??0.95,'line-dasharray':sample.dashArray?[2,2]:[1,0]}});
           map.addLayer({id:id+'-polygon',type:'fill',source:sourceId,filter:['any',['==',['geometry-type'],'Polygon'],['==',['geometry-type'],'MultiPolygon']],paint:{'fill-color':sample.color||'#ff8a00','fill-opacity':sample.opacity??0.25}});
         }
         layers.set(this,{map,id,markerItems});return this;
@@ -125,7 +129,7 @@
       remove(){
         const state=layers.get(this);if(!state)return;
         markerItems.forEach(m=>m.remove());
-        [state.id+'-line',state.id+'-polygon'].forEach(layerId=>{if(state.map.getLayer(layerId))state.map.removeLayer(layerId);});
+        [state.id+'-line',state.id+'-casing',state.id+'-polygon'].forEach(layerId=>{if(state.map.getLayer(layerId))state.map.removeLayer(layerId);});
         if(state.map.getSource(state.id+'-source'))state.map.removeSource(state.id+'-source');
         layers.delete(this);
       }

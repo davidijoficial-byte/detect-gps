@@ -100,6 +100,7 @@ export default function App() {
   const [location, setLocation] = useState(null);
   const [permission, setPermission] = useState(false);
   const [backgroundEnabled, setBackgroundEnabled] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
   const [status, setStatus] = useState("CONECTANDO GPS...");
 
   useEffect(() => {
@@ -195,6 +196,7 @@ export default function App() {
       }
 
       setBackgroundEnabled(true);
+      setControlsVisible(false);
       setStatus("GPS EN SEGUNDO PLANO ACTIVADO");
       Alert.alert("DETECT GPS activado", "La app podrá recibir ubicaciones y emitir avisos de radares mientras esté en segundo plano. iOS puede limitar las actualizaciones y no garantiza avisos si fuerzas el cierre de la app.");
     } catch (error) {
@@ -207,6 +209,7 @@ export default function App() {
       const running = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK);
       if (running) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
       setBackgroundEnabled(false);
+      setControlsVisible(true);
       setStatus("GPS EN SEGUNDO PLANO DESACTIVADO");
     } catch {
       Alert.alert("Error", "No se pudo detener el GPS en segundo plano.");
@@ -236,40 +239,44 @@ export default function App() {
         }}
         showsUserLocation={permission}
         showsMyLocationButton={false}
+        onPress={() => setControlsVisible(value => !value)}
         customMapStyle={darkMap}
       />
 
-      <View style={styles.header}>
-        <Text style={styles.logo}>DETECT<Text style={styles.accent}> GPS</Text></Text>
-        <Text style={styles.subtitle}>SMART DRIVE SYSTEM</Text>
-      </View>
+      {controlsVisible && (
+        <>
+          <View style={styles.header}>
+            <Text style={styles.logo}>DETECT<Text style={styles.accent}> GPS</Text></Text>
+            <Text style={styles.subtitle}>SMART DRIVE SYSTEM</Text>
+          </View>
 
-      <TouchableOpacity style={styles.centerButton} onPress={centerMap}>
-        <Text style={styles.centerText}>◎</Text>
-      </TouchableOpacity>
+          <View style={styles.controlStack}>
+            <TouchableOpacity style={styles.centerButton} onPress={centerMap}>
+              <Text style={styles.centerText}>◎</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.backgroundButton, backgroundEnabled && styles.backgroundButtonOn]}
+              onPress={backgroundEnabled ? stopBackgroundGPS : enableBackgroundGPS}
+            >
+              <Text style={styles.backgroundButtonText}>
+                {backgroundEnabled ? "DETENER GPS EN SEGUNDO PLANO" : "ACTIVAR GPS EN SEGUNDO PLANO"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.bottom}>
+            <Text style={styles.bottomTitle}>DETECT GPS</Text>
+            <Text style={styles.bottomText}>Conduce informado. Conduce seguro.</Text>
+          </View>
+        </>
+      )}
 
       <View style={styles.speedPanel}>
-        <Text style={styles.speedLabel}>VELOCIDAD ACTUAL</Text>
+        <Text style={styles.speedLabel}>VELOCIDAD</Text>
         <View style={styles.speedRow}>
           <Text style={styles.speed}>{speed}</Text>
           <Text style={styles.unit}>km/h</Text>
         </View>
-        <View style={styles.line} />
-        <Text style={styles.radar}>◉  RADAR DETECTION</Text>
-        <Text style={styles.status}>{status}</Text>
-        <TouchableOpacity
-          style={[styles.backgroundButton, backgroundEnabled && styles.backgroundButtonOn]}
-          onPress={backgroundEnabled ? stopBackgroundGPS : enableBackgroundGPS}
-        >
-          <Text style={styles.backgroundButtonText}>
-            {backgroundEnabled ? "DETENER GPS EN SEGUNDO PLANO" : "ACTIVAR GPS EN SEGUNDO PLANO"}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.bottom}>
-        <Text style={styles.bottomTitle}>DETECT GPS</Text>
-        <Text style={styles.bottomText}>Conduce informado. Conduce seguro.</Text>
       </View>
     </View>
   );

@@ -346,27 +346,43 @@
     });
     loadRadars();
     const speedEl=document.getElementById('speed'),statusEl=document.getElementById('status');
+    let lastAcceptedFix=null;
     function startGPS(){
       if(!navigator.geolocation){statusEl.textContent='Este navegador no admite GPS';return}
       if(watchId!==null)return;
       statusEl.textContent='SOLICITANDO UBICACIÓN...';
       watchId=navigator.geolocation.watchPosition(pos=>{
-        const c=pos.coords;lastPosition=[c.latitude,c.longitude];
+        const c=pos.coords;
+        const lat=c.latitude,lon=c.longitude,accuracy=Number(c.accuracy);
+        // Ignorar posiciones imprecisas o saltos imposibles: algunos navegadores
+        // entregan una ubicación antigua que desplaza el mapa a otro país.
+        if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180||
+           !Number.isFinite(accuracy)||accuracy>150){
+          statusEl.textContent='BUSCANDO GPS PRECISO…';
+          return;
+        }
+        if(lastAcceptedFix){
+          const elapsed=Math.max(1,(pos.timestamp-lastAcceptedFix.timestamp)/1000);
+          const jump=distanceMeters([lastAcceptedFix.lat,lastAcceptedFix.lon],[lat,lon]);
+          if(jump/elapsed>100){
+            statusEl.textContent='DESCARTANDO POSICIÓN GPS INCORRECTA…';
+            return;
+          }
+        }
+        lastAcceptedFix={lat,lon,timestamp:pos.timestamp||Date.now()};
+        lastPosition=[lat,lon];
         speedEl.textContent=Number.isFinite(c.speed)&&c.speed>=0?Math.round(c.speed*3.6):0;
         checkNearbyRadars(pos);
         updateRouteProgress();
         checkOffRoute(pos);
-        if(!marker){const el=document.createElement('div');el.className='gps-dot';marker=L.marker([c.latitude,c.longitude],{icon:L.divIcon({className:'',html:'<div class="gps-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map);map.setView([c.latitude,c.longitude],16,{animate:true});}
-        else marker.setLatLng([c.latitude,c.longitude]);
-        // Durante una ruta activa, mantener la posición del vehículo centrada.
-        if(routeDestination){
-          map.panTo([c.latitude,c.longitude],{animate:true});
-        }
-        statusEl.textContent='GPS ACTIVO · PRECISIÓN ±'+Math.round(c.accuracy||0)+' m';
+        if(!marker){const el=document.createElement('div');el.className='gps-dot';marker=L.marker([lat,lon],{icon:L.divIcon({className:'',html:'<div class="gps-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map);map.setView([lat,lon],16,{animate:true});}
+        else marker.setLatLng([lat,lon]);
+        if(routeDestination)map.panTo([lat,lon],{animate:true});
+        statusEl.textContent='GPS ACTIVO · PRECISIÓN ±'+Math.round(accuracy)+' m';
       },err=>{
         const messages={1:'PERMITE LA UBICACIÓN EN AJUSTES',2:'NO SE PUDO OBTENER LA UBICACIÓN',3:'GPS: TIEMPO DE ESPERA AGOTADO'};
         statusEl.textContent=messages[err.code]||'ERROR DE GPS';watchId=null;
-      },{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+      },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
     }
     document.getElementById('center').addEventListener('click',()=>{if(lastPosition)map.setView([lastPosition[0],lastPosition[1]],16,{animate:true});else startGPS()});
     // Solicitar ubicación automáticamente al abrir la aplicación.

@@ -3,17 +3,17 @@
   "checkedAt": "2026-12-09",
   "sources": [
     {
-      "id": "dgt-fixed-radars",
-      "name": "Radares fijos DGT",
+      "id": "dgt-fixed-radars-datex2-v37",
+      "name": "Radares fijos DGT - DATEX2 v3.7",
       "publisher": "Dirección General de Tráfico",
-      "datasetPage": "https://nap.dgt.es/es/dataset/radares-fijos-dgt",
-      "resourceId": "ffcea735-0835-4305-ba54-6e24162e6a07",
-      "format": "DATEX2 XML",
+      "datasetPage": "https://nap-test.dgt.es/dataset/radares-fijos-dgt-datex2-v3-7",
+      "resourceId": "3944dcd0-0233-41ad-9c3c-1a7cdabc59b7",
+      "format": "DATEX2 v3.7 XML",
       "declaredUpdateFrequency": "1 hora",
-      "coverage": "Red estatal de carreteras excepto Cataluña y País Vasco",
+      "coverage": "Red estatal; excluye Cataluña y País Vasco",
       "license": "Creative Commons Attribution",
-      "integrationStatus": "identified_not_downloaded_or_parsed",
-      "notes": "No activar avisos hasta validar el recurso descargado, coordenadas, sentido de circulación y límites de velocidad."
+      "integrationStatus": "parser_added_source_download_and_schema_validation_pending",
+      "notes": "El recurso está publicado en el entorno nap-test. No usarlo como feed de producción hasta confirmar endpoint de descarga, validez del esquema y actualización. La fuente aporta localización, no límite de velocidad."
     },
     {
       "id": "dgt-incidents",

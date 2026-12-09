@@ -268,7 +268,7 @@
         const data=await response.json();if(data.code!=='Ok'||!data.routes?.length)throw new Error('route');
         const route=data.routes[0];if(routeLayer)map.removeLayer(routeLayer);
         await waitForMapReady();
-        routeLayer=L.geoJSON(route.geometry,{style:{color:'#00d9ff',weight:6,opacity:.9}}).addTo(map);
+        routeLayer=L.geoJSON(route.geometry,{style:{color:'#ffb000',weight:8,opacity:1}}).addTo(map);
         routeGeometryCoords=route.geometry.coordinates||[];
         activeRouteSteps=(route.legs||[]).flatMap(leg=>leg.steps||[]).filter(step=>step.distance>8);
         currentStepIndex=0;offRouteCount=0;
@@ -335,7 +335,7 @@
         if(routeLayer)map.removeLayer(routeLayer);
         const route=routeData.routes[0];
         await waitForMapReady();
-        routeLayer=L.geoJSON(route.geometry,{style:{color:'#00d9ff',weight:6,opacity:.9}}).addTo(map);
+        routeLayer=L.geoJSON(route.geometry,{style:{color:'#ffb000',weight:8,opacity:1}}).addTo(map);
         routeGeometryCoords=route.geometry.coordinates||[];
         map.resize();
         map.fitBounds(routeLayer.getBounds(),{padding:[45,45]});

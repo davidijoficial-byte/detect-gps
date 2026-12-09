@@ -1,4 +1,4 @@
-const CACHE='detect-gps-pwa-v23';
+const CACHE='detect-gps-pwa-v24';
 const OFFLINE_MAP_CACHE='detect-gps-offline-map-v1';
 const APP_SHELL=['./','./index.html','./manifest.webmanifest','./src/maplibre-bridge.js','./src/offline-maps.js'];
 self.addEventListener('install',event=>{
@@ -8,7 +8,7 @@ self.addEventListener('install',event=>{
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
     const keys=await caches.keys();
-    await Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)));
+    await Promise.all(keys.filter(key=>key.startsWith('detect-gps-') && key!==CACHE && key!==OFFLINE_MAP_CACHE).map(key=>caches.delete(key)));
     await self.clients.claim();
   })());
 });

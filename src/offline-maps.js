@@ -2,8 +2,7 @@
    Guarda en Cache Storage los tiles y recursos del estilo visibles en un área.
    La disponibilidad depende de la cuota que conceda el navegador/dispositivo. */
 (function () {
-  const CACHE_NAME = 'detect-gps-offline-map-v1';
-  const STYLE_URL = 'https://tiles.openfreemap.org/styles/dark';
+  const CACHE_NAME = 'detect-gps-offline-map-v2';
   const MAX_TILES = 1800;
   const MIN_ZOOM = 8;
   const MAX_ZOOM = 16;
@@ -90,10 +89,6 @@
         }));
         setStatus('Guardando mapa… ' + done + ' / ' + list.length);
       }
-      try {
-        const styleResponse = await fetch(STYLE_URL);
-        if (styleResponse.ok) await cache.put(STYLE_URL, styleResponse.clone());
-      } catch (_) {}
       const meta = JSON.parse(localStorage.getItem('detectGpsOfflineAreas') || '[]');
       meta.push({ savedAt: new Date().toISOString(), center: map.getCenter().toArray(), zoom, tileCount: saved });
       localStorage.setItem('detectGpsOfflineAreas', JSON.stringify(meta.slice(-20)));

@@ -9,14 +9,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="DETECT GPS">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.css">
   <title>DETECT GPS</title>
   <style>
     :root{color-scheme:dark;--cyan:#00d9ff;--panel:rgba(12,18,26,.96)}
     *{box-sizing:border-box}
     html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151c;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     #map{position:absolute;inset:0;background:#10151c}
-    .leaflet-control-attribution{font-size:8px!important;background:rgba(12,18,26,.72)!important;color:#8794a5!important}.leaflet-control-attribution a{color:#00b9d9!important}.leaflet-control-zoom{display:none!important}
+    .maplibregl-ctrl-attrib{font-size:8px!important;background:rgba(12,18,26,.72)!important;color:#8794a5!important}.maplibregl-ctrl-attrib a{color:#00b9d9!important}.maplibregl-ctrl-logo{display:none!important}
     .radar-dot{width:22px;height:22px;border:2px solid #fff;border-radius:50%;background:#ff8a00;box-shadow:0 0 0 5px rgba(255,138,0,.2);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:900}.gps-dot{width:18px;height:18px;border:3px solid #fff;border-radius:50%;background:#00d9ff;box-shadow:0 0 0 7px rgba(0,217,255,.22),0 0 18px #00d9ff}
     .shade{position:absolute;inset:0;z-index:400;pointer-events:none;background:linear-gradient(180deg,rgba(8,13,20,.18),transparent 25%,transparent 60%,rgba(8,13,20,.14))}
     header{position:absolute;z-index:500;top:calc(env(safe-area-inset-top) + 22px);left:22px;pointer-events:none}
@@ -93,7 +93,8 @@
     <div id="status" role="status">CONECTANDO GPS...</div>
   </section>
   <footer><div class="foot-title">DETECT GPS</div><div class="foot-note">Conduce informado. Conduce seguro.</div></footer>
-  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.js"></script>
+  <script src="./src/maplibre-bridge.js"></script>
   <script>
     const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([37.3891,-5.9845],12);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{

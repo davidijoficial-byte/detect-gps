@@ -1,7 +1,25 @@
 /* DETECT GPS — adaptador Leaflet -> MapLibre y cartografía personalizada.
    Conserva las llamadas de GPS, marcadores y rutas de la versión web. */
 (function(){
-  const STYLE_URL='https://tiles.openfreemap.org/styles/dark';
+  // Cartografía raster oscura de CARTO: evita la carga fragmentada del estilo vectorial
+  // y mantiene una única fuente mundial de teselas y etiquetas.
+  const STYLE_URL={
+    version:8,
+    sources:{
+      'detect-base':{
+        type:'raster',
+        tiles:[
+          'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+          'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+          'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+          'https://d.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
+        ],
+        tileSize:256,
+        attribution:'© OpenStreetMap contributors © CARTO'
+      }
+    },
+    layers:[{id:'detect-base-layer',type:'raster',source:'detect-base'}]
+  };
   let sequence=0;
   const layers=new WeakMap();
 

@@ -17,3 +17,21 @@ Aplicación iOS de asistencia a la conducción.
 5. Detener los pitidos al pasar el radar. Sin avisos de exceso de velocidad.
 
 Los avisos de radares aún no están activos: falta integrar y validar la base de datos de radares.
+
+
+## Fuentes oficiales identificadas (9 de diciembre de 2026)
+
+Se ha documentado el catálogo NAP de la DGT para radares fijos y las fuentes de incidencias DGT, SCT (Cataluña) y DT-GV (País Vasco) en `data/sources.json`.
+
+**Estado honesto de integración:** las fuentes están identificadas, pero sus recursos todavía no se han descargado, interpretado ni contrastado. Por tanto, la aplicación no debe mostrar radares como activos ni emitir avisos reales todavía. La ficha de radares fijos DGT declara una actualización cada hora y excluye Cataluña y País Vasco.
+
+## Motor de avisos
+
+`src/radar-engine.js` contiene funciones puras para calcular distancias geográficas, seleccionar el radar más cercano, determinar el intervalo de pitidos según distancia, decidir el aviso hablado a 500 m y detectar el paso del punto. El motor no incorpora ubicaciones ficticias ni datos de radares.
+
+## Próximo trabajo técnico
+
+1. Descargar y validar el XML DATEX2 oficial (coordenadas, tipo, límite y sentido cuando estén disponibles).
+2. Completar Cataluña y País Vasco con sus fuentes oficiales y documentar las lagunas restantes.
+3. Convertir los registros validados a un formato común y probar el motor con datos reales.
+4. Integrar avisos por voz y pitidos en la app nativa, con seguimiento GPS en segundo plano.

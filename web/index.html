@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0D1117"><title>DETECT GPS · Web</title>
+<style>
+:root{color-scheme:dark;--bg:#0D1117;--panel:#171D26;--panel2:#1C222B;--line:#29313D;--muted:#8993A2;--orange:#FF8A24;--green:#39D98A}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#292016 0,#0D1117 48%);color:#F7F8FA;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+main{width:min(100%,520px);margin:auto;padding:calc(env(safe-area-inset-top) + 22px) 18px calc(env(safe-area-inset-bottom) + 28px)}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}.brand{font-size:25px;font-weight:900;letter-spacing:1.5px}.brand span{color:var(--orange)}.kicker{color:var(--muted);font-size:9px;letter-spacing:2px;margin-top:4px}
+.pill{display:flex;align-items:center;gap:7px;background:#1A222C;border:1px solid var(--line);border-radius:20px;padding:8px 11px;font-size:9px;font-weight:800;letter-spacing:.6px}.dot{width:7px;height:7px;border-radius:50%;background:var(--orange)}.dot.good{background:var(--green)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:19px;margin-bottom:13px}.speed-card{text-align:center;padding:22px}.label{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:1.6px}.speedline{display:flex;align-items:baseline;justify-content:center;gap:9px;margin:6px 0 12px}.speed{font-size:clamp(78px,22vw,100px);line-height:1.05;font-weight:850;letter-spacing:-5px;font-variant-numeric:tabular-nums}.unit{color:var(--orange);font-size:17px;font-weight:700}.rule{height:1px;background:var(--line);margin:12px 0}.between{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:9px;letter-spacing:.6px}.orange{color:var(--orange);font-weight:800}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mini{min-height:148px;text-align:center;padding:15px}.compass{font-size:35px;font-weight:850;margin:12px 0 2px}.degrees{color:var(--orange);font-size:14px;font-weight:750}.hint{color:var(--muted);font-size:8px;letter-spacing:1px;margin-top:8px}.radar-icon{width:34px;height:34px;border:2px solid var(--orange);border-radius:50%;display:grid;place-items:center;color:var(--orange);font-size:20px;font-weight:900;margin:12px auto 7px}.radar-title{font-size:14px;font-weight:750}
+.alert-card{background:var(--panel2);border-color:#4A3525}.alert-head{display:flex;justify-content:space-between;align-items:center}.tag{border-radius:12px;background:#2B313A;color:#B7C0CA;padding:5px 9px;font-size:8px;font-weight:900;letter-spacing:.8px}.tag.on{background:#3A2A1D;color:var(--orange)}h2{font-size:17px;margin:15px 0 7px}.desc{font-size:12px;line-height:1.55;color:#AAB3BE;margin:0}
+button{border:0;border-radius:13px;padding:15px 13px;font-size:11px;font-weight:900;letter-spacing:1px;cursor:pointer;min-height:46px}.primary{background:var(--orange);color:#11151B;width:100%;margin-top:16px}.secondary{background:#303945;color:#F1F4F7;width:100%;margin-top:9px}.note{font-size:9px;line-height:1.45;color:var(--muted);text-align:center;margin:10px 4px 0}
+.data-row{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #252D38;font-size:10px}.data-row:last-child{border:0}.data-row span:first-child{color:var(--muted);letter-spacing:.8px}.data-row span:last-child{font-weight:750;font-variant-numeric:tabular-nums}
+.alert-status{border-radius:12px;padding:11px 12px;background:#111820;border:1px solid var(--line);font-size:11px;color:#D9E1E9;margin-top:12px;min-height:40px}
+footer{text-align:center;color:#596473;font-size:8px;letter-spacing:1.5px;margin-top:22px}
+@media(min-width:520px){main{padding-top:32px}.speed{font-size:100px}}
+</style></head>
+<body><main>
+<header><div><div class="brand">DETECT <span>GPS</span></div><div class="kicker">ASISTENTE DE CONDUCCIÓN · WEB</div></div><div class="pill"><i class="dot" id="gpsDot"></i><span id="gpsState">GPS INACTIVO</span></div></header>
+<section class="card speed-card"><div class="label">VELOCIDAD ACTUAL</div><div class="speedline"><span class="speed" id="speed">0</span><span class="unit">km/h</span></div><div class="rule"></div><div class="between"><span>LECTURA GPS EN DIRECTO</span><span class="orange" id="accuracy">PRECISIÓN --</span></div></section>
+<div class="grid">
+<section class="card mini"><div class="label">RUMBO</div><div class="compass" id="cardinal">--</div><div class="degrees" id="degrees">--°</div><div class="hint">ORIENTACIÓN</div></section>
+<section class="card mini"><div class="label">RADAR PRÓXIMO</div><div class="radar-icon">!</div><div class="radar-title" id="radarTitle">Sin datos</div><div class="hint">BASE DE RADARES PENDIENTE</div></section>
+</div>
+<section class="card alert-card"><div class="alert-head"><div class="label">SISTEMA DE AVISOS</div><div class="tag" id="tag">EN ESPERA</div></div><h2>Avisos inteligentes de carretera</h2><p class="desc">Voz a 500 m del radar indicando su velocidad máxima. Pitidos progresivamente más rápidos al aproximarte. Sin avisos de exceso de velocidad.</p><button class="primary" id="gpsBtn">ACTIVAR GPS</button><button class="secondary" id="demoBtn">PROBAR AVISO DE EJEMPLO</button><div class="alert-status" id="message" aria-live="polite">Activa el GPS para consultar la velocidad y la orientación del dispositivo.</div><p class="note">La demostración reproduce una secuencia ficticia. Los radares reales aún no están conectados. La web no garantiza seguimiento en segundo plano con Safari bloqueado.</p></section>
+<section class="card"><div class="label">DATOS DE POSICIÓN</div><div class="data-row"><span>LATITUD</span><span id="lat">--</span></div><div class="data-row"><span>LONGITUD</span><span id="lon">--</span></div><div class="data-row"><span>PRECISIÓN GPS</span><span id="acc">--</span></div></section>
+<footer>DETECT GPS · CONDUCE CON ATENCIÓN</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);let watch=null,lastHeading=null,demoTimers=[],audioCtx=null;
+function setStatus(t){$('message').textContent=t}
+function cardinal(d){return ['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8]}
+function setHeading(d){if(!Number.isFinite(d))return;lastHeading=d;$('cardinal').textContent=cardinal(d);$('degrees').textContent=Math.round(d)+'°'}
+function stopDemo(){demoTimers.forEach(clearTimeout);demoTimers=[]}
+function tone(freq=880,duration=.13){try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=freq;o.type='sine';g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.16,audioCtx.currentTime+.015);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration+.02)}catch(e){setStatus('El navegador no ha permitido reproducir el sonido. Toca de nuevo para habilitarlo.')}}
+function say(t){if(!('speechSynthesis'in window)){setStatus('La voz no está disponible en este navegador.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=1;speechSynthesis.speak(u)}
+function startDemo(){stopDemo();$('tag').textContent='DEMOSTRACIÓN';$('tag').classList.add('on');$('radarTitle').textContent='Ejemplo · 120 km/h';setStatus('Ejemplo: radar ficticio a 500 metros.');say('Atención. Radar próximo. Velocidad máxima permitida: 120 kilómetros por hora.');const stages=[{d:400,gap:650},{d:300,gap:500},{d:200,gap:350},{d:100,gap:200},{d:50,gap:110}];let elapsed=3500;stages.forEach((s,i)=>{demoTimers.push(setTimeout(()=>{setStatus('Demostración: radar ficticio a '+s.d+' metros.');tone(900,.12);},elapsed));elapsed+=s.gap*2});demoTimers.push(setTimeout(()=>{setStatus('Demostración finalizada. Pitidos detenidos.');$('tag').textContent='EN ESPERA';$('tag').classList.remove('on');$('radarTitle').textContent='Sin datos';},elapsed+300))}
+$('demoBtn').addEventListener('click',()=>{tone(650,.08);startDemo()});
+$('gpsBtn').addEventListener('click',async()=>{
+ if(!navigator.geolocation){setStatus('Este navegador no ofrece geolocalización.');return}
+ if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null;$('gpsBtn').textContent='ACTIVAR GPS';$('gpsState').textContent='GPS INACTIVO';$('gpsDot').classList.remove('good');setStatus('Seguimiento GPS detenido.');return}
+ if(!window.isSecureContext){setStatus('Para usar el GPS abre esta web mediante HTTPS.');return}
+ $('gpsBtn').textContent='DETENER GPS';$('gpsState').textContent='BUSCANDO GPS';
+ watch=navigator.geolocation.watchPosition(pos=>{const c=pos.coords;$('speed').textContent=Math.max(0,Math.round((c.speed||0)*3.6));$('lat').textContent=c.latitude.toFixed(5);$('lon').textContent=c.longitude.toFixed(5);$('acc').textContent=c.accuracy?Math.round(c.accuracy)+' m':'--';$('accuracy').textContent=c.accuracy?'± '+Math.round(c.accuracy)+' m':'PRECISIÓN --';$('gpsState').textContent='GPS ACTIVO';$('gpsDot').classList.add('good');setStatus('GPS activo. Actualizando posición.');if(Number.isFinite(c.heading)&&c.heading>=0)setHeading(c.heading)},err=>{setStatus(err.code===1?'Permiso de ubicación denegado. Actívalo en los ajustes del navegador.':'No se ha podido obtener señal GPS.');$('gpsState').textContent='GPS SIN SEÑAL';$('gpsDot').classList.remove('good')},{enableHighAccuracy:true,maximumAge:1000,timeout:15000});
+});
+async function enableCompass(){try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')return}window.addEventListener('deviceorientationabsolute',e=>{if(e.alpha!==null)setHeading((360-e.alpha)%360)});window.addEventListener('deviceorientation',e=>{if(e.webkitCompassHeading!==undefined)setHeading(e.webkitCompassHeading);else if(e.alpha!==null&&lastHeading===null)setHeading((360-e.alpha)%360)})}catch(e){}}
+document.addEventListener('click',()=>{if(lastHeading===null)enableCompass()},{once:true});
+</script></body></html>

@@ -8,12 +8,9 @@
     sources:{
       'detect-base':{
         type:'raster',
-        tiles:[
-          'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-          'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-          'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-          'https://d.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
-        ],
+        // Un único endpoint evita mezclar respuestas de subdominios durante
+        // desplazamientos rápidos y simplifica la caché de teselas en iOS.
+        tiles:['https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'],
         tileSize:256,
         attribution:'© OpenStreetMap contributors © CARTO'
       }

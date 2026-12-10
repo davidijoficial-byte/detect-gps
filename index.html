@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="DETECT GPS">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
   <title>DETECT GPS</title>
   <style>
     :root{color-scheme:dark;--cyan:#00d9ff;--panel:rgba(12,18,26,.96)}
@@ -129,12 +129,23 @@
     <div id="status" role="status">CONECTANDO GPS...</div>
   </section>
   <footer><div class="foot-title">DETECT GPS</div><div class="foot-note">Conduce informado. Conduce seguro.</div></footer>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="./src/offline-maps.js"></script>
   <script>
     const map=L.map('map',{zoomControl:false,attributionControl:true,preferCanvas:true}).setView([37.3891,-5.9845],12);
     // Cartografía CARTO oscura servida directamente por Leaflet (sin adaptadores WebGL).
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:'© OpenStreetMap contributors © CARTO',crossOrigin:true}).addTo(map);
+    const darkTiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:['a','b','c','d'],maxZoom:20,attribution:'© OpenStreetMap contributors © CARTO',crossOrigin:true});
+    let tileErrors=0,usingFallbackTiles=false;
+    darkTiles.on('tileerror',()=>{
+      tileErrors++;
+      if(tileErrors>=3&&!usingFallbackTiles){
+        usingFallbackTiles=true;
+        console.warn('Cartografía CARTO no disponible; activando mapa alternativo.');
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:['a','b','c'],maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+        statusEl.textContent='MAPA ALTERNATIVO ACTIVADO';
+      }
+    });
+    darkTiles.addTo(map);
     // Esperar al evento inicial de carga del mapa; no depender de isStyleLoaded(),
     // que puede volver a ser false mientras se descargan teselas.
     let mapHasLoaded=false;
@@ -343,7 +354,7 @@
         routeLayer=nextRouteLayer;
         if(previousRouteLayer)map.removeLayer(previousRouteLayer);
         routeGeometryCoords=route.geometry.coordinates||[];
-        map.resize();
+        map.invalidateSize();
         map.fitBounds(routeLayer.getBounds(),{padding:[45,45]});
         activeRouteSteps=(route.legs||[]).flatMap(leg=>leg.steps||[]).filter(step=>step.distance>8);
         currentStepIndex=0;

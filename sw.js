@@ -1,4 +1,4 @@
-const CACHE='detect-gps-pwa-v26';
+const CACHE='detect-gps-pwa-v27';
 const OFFLINE_MAP_CACHE='detect-gps-offline-map-v2';
 const APP_SHELL=['./','./index.html','./manifest.webmanifest','./src/maplibre-bridge.js','./src/offline-maps.js'];
 self.addEventListener('install',event=>{

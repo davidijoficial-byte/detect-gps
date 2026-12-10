@@ -263,9 +263,14 @@
         const url='https://router.project-osrm.org/route/v1/driving/'+origin.join(',')+';'+routeDestination.join(',')+'?overview=full&geometries=geojson&steps=true';
         const response=await fetch(url);if(!response.ok)throw new Error('route');
         const data=await response.json();if(data.code!=='Ok'||!data.routes?.length)throw new Error('route');
-        const route=data.routes[0];if(routeLayer)map.removeLayer(routeLayer);
+        const route=data.routes[0];
         await waitForMapReady();
-        routeLayer=L.geoJSON(route.geometry,{style:{color:'#ffb000',weight:8,opacity:1}}).addTo(map);
+        // Añadir primero el nuevo trazado y retirar el anterior después:
+        // así nunca queda el mapa sin línea durante un recálculo.
+        const previousRouteLayer=routeLayer;
+        const nextRouteLayer=L.geoJSON(route.geometry,{style:{color:'#00d9ff',weight:7,opacity:1}}).addTo(map);
+        routeLayer=nextRouteLayer;
+        if(previousRouteLayer)map.removeLayer(previousRouteLayer);
         routeGeometryCoords=route.geometry.coordinates||[];
         activeRouteSteps=(route.legs||[]).flatMap(leg=>leg.steps||[]).filter(step=>step.distance>8);
         currentStepIndex=0;offRouteCount=0;
@@ -329,10 +334,13 @@
         if(!routeResponse.ok)throw new Error('No se pudo calcular la ruta');
         const routeData=await routeResponse.json();
         if(routeData.code!=='Ok'||!routeData.routes?.length)throw new Error('No hay una ruta disponible');
-        if(routeLayer)map.removeLayer(routeLayer);
         const route=routeData.routes[0];
         await waitForMapReady();
-        routeLayer=L.geoJSON(route.geometry,{style:{color:'#ffb000',weight:8,opacity:1}}).addTo(map);
+        // Mantener la ruta anterior hasta que la nueva línea esté dibujada.
+        const previousRouteLayer=routeLayer;
+        const nextRouteLayer=L.geoJSON(route.geometry,{style:{color:'#00d9ff',weight:7,opacity:1}}).addTo(map);
+        routeLayer=nextRouteLayer;
+        if(previousRouteLayer)map.removeLayer(previousRouteLayer);
         routeGeometryCoords=route.geometry.coordinates||[];
         map.resize();
         map.fitBounds(routeLayer.getBounds(),{padding:[45,45]});
@@ -347,6 +355,7 @@
     loadRadars();
     const speedEl=document.getElementById('speed'),statusEl=document.getElementById('status');
     let lastAcceptedFix=null;
+    let gpsCandidate=null;
     function startGPS(){
       if(!navigator.geolocation){statusEl.textContent='Este navegador no admite GPS';return}
       if(watchId!==null)return;
@@ -354,22 +363,35 @@
       watchId=navigator.geolocation.watchPosition(pos=>{
         const c=pos.coords;
         const lat=c.latitude,lon=c.longitude,accuracy=Number(c.accuracy);
-        // Ignorar posiciones imprecisas o saltos imposibles: algunos navegadores
-        // entregan una ubicación antigua que desplaza el mapa a otro país.
+        const fixTime=Number(pos.timestamp)||Date.now();
+        const age=Date.now()-fixTime;
+        // Rechazar fixes antiguos, imprecisos o con coordenadas inválidas.
+        // Safari puede entregar primero una ubicación almacenada de otra zona.
         if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180||
-           !Number.isFinite(accuracy)||accuracy>150){
-          statusEl.textContent='BUSCANDO GPS PRECISO…';
+           !Number.isFinite(accuracy)||accuracy>80||age>20000||age< -5000){
+          statusEl.textContent='BUSCANDO GPS ACTUAL Y PRECISO…';
           return;
         }
         if(lastAcceptedFix){
-          const elapsed=Math.max(1,(pos.timestamp-lastAcceptedFix.timestamp)/1000);
+          const elapsed=(fixTime-lastAcceptedFix.timestamp)/1000;
           const jump=distanceMeters([lastAcceptedFix.lat,lastAcceptedFix.lon],[lat,lon]);
-          if(jump/elapsed>100){
+          // Timestamp repetido/retrocedido o desplazamiento físicamente imposible.
+          if(elapsed<=0||jump/elapsed>70){
             statusEl.textContent='DESCARTANDO POSICIÓN GPS INCORRECTA…';
             return;
           }
+        }else{
+          // No centrar el mapa con un único primer dato: exigir dos lecturas
+          // recientes y próximas para evitar saltos iniciales a otro país.
+          if(!gpsCandidate||Date.now()-gpsCandidate.receivedAt>15000||
+             distanceMeters([gpsCandidate.lat,gpsCandidate.lon],[lat,lon])>250){
+            gpsCandidate={lat,lon,receivedAt:Date.now()};
+            statusEl.textContent='VERIFICANDO SEÑAL GPS…';
+            return;
+          }
+          gpsCandidate=null;
         }
-        lastAcceptedFix={lat,lon,timestamp:pos.timestamp||Date.now()};
+        lastAcceptedFix={lat,lon,timestamp:fixTime};
         lastPosition=[lat,lon];
         speedEl.textContent=Number.isFinite(c.speed)&&c.speed>=0?Math.round(c.speed*3.6):0;
         checkNearbyRadars(pos);

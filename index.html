@@ -133,6 +133,7 @@
   <script src="./src/offline-maps.js"></script>
   <script>
     const map=L.map('map',{zoomControl:false,attributionControl:true,preferCanvas:true}).setView([37.3891,-5.9845],12);
+    const speedEl=document.getElementById('speed'),statusEl=document.getElementById('status');
     // Cartografía CARTO oscura servida directamente por Leaflet (sin adaptadores WebGL).
     const darkTiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:['a','b','c','d'],maxZoom:20,attribution:'© OpenStreetMap contributors © CARTO',crossOrigin:true});
     let tileErrors=0,usingFallbackTiles=false;

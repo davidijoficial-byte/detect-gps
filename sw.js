@@ -1,4 +1,4 @@
-const CACHE='detect-gps-pwa-v28';
+const CACHE='detect-gps-pwa-v29';
 const OFFLINE_MAP_CACHE='detect-gps-offline-map-v2';
 const APP_SHELL=['./','./index.html','./manifest.webmanifest','./src/offline-maps.js'];
 self.addEventListener('install',event=>{
